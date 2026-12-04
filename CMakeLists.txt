@@ -72,7 +72,11 @@ target_link_libraries(camera_module PUBLIC core_module)
 #       Sampling module
 # -------------------------------
 add_library(sampling_module)
-target_sources(sampling_module PUBLIC FILE_SET CXX_MODULES FILES src/sampling.cppm)
+target_sources(sampling_module PUBLIC FILE_SET CXX_MODULES FILES 
+  src/sampling/sampling.cppm
+  src/sampling/piecewise_constant1d.cppm
+  src/sampling/piecewise_constant2d.cppm
+)
 target_link_libraries(sampling_module PUBLIC core_module)
 
 # -------------------------------
@@ -140,6 +144,7 @@ target_sources(lightsource_module PUBLIC FILE_SET CXX_MODULES FILES
 )
 target_link_libraries(lightsource_module PUBLIC
   core_module
+  camera_module
   primitive_module
   image_module
 )

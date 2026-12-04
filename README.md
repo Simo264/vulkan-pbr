@@ -6,7 +6,7 @@ A physically-based renderer implemented in C++23, following the
 The project starts as a CPU-only ray tracer and will progressively evolve
 to leverage GPU acceleration via Vulkan.
 
-## Implemented Primitives
+## Primitives
 
 - Plane
 - Disk
@@ -20,15 +20,16 @@ to leverage GPU acceleration via Vulkan.
 - Dielectric
 - Roughness via Microfacet Theory
 
-## Result
+## Implemented features
+
+- Multiple Importance Sampling (MIS)
+- Environment Map
+
+## Results
 
 Materials preview: Diffuse, Conductor, Dielectric
 
 ![output](figures/materials_preview.png)
-
-Scene with a single point light
-
-![output](figures/point_light.png)
 
 Scene with a single diffuse area light (disk)
 

@@ -1,4 +1,6 @@
 export module sampling;
+export import :piecewise_constant1d;
+export import :piecewise_constant2d;
 
 import core;
 import std;

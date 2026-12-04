@@ -4,89 +4,35 @@ import core;
 import bsdf;
 import std;
 
+export struct Conductor;
+
+BSDFSample sample_smooth(const Conductor& mat, Vector3f wo);
+BSDFSample sample_rough(const Conductor& mat, Vector3f wo, TrowbridgeReitzDistribution distrib, RandomGenerator& rng);
+
 // The Conductor class includes metals and metal alloys, but also semi-metals like graphite
 export struct Conductor
 {
-  Color3f eta{ 1.f, 1.f, 1.f }; // material's IOR per channel (r g b)
-  Color3f k  { 0.f, 0.f, 0.f }; // absorption coefficient per channel (r g b)
-  // roughness
-  f32 alpha_x{ 0.0001f };   // roughness; 0 -> smooth
-  f32 alpha_y{ 0.0001f };   // if (alpha_y = alpha_x) -> isotropic
+  Color3f eta{ 1.f };     // material's IOR per channel (r g b)
+  Color3f k  { 0.f };     // absorption coefficient per channel (r g b)
+  f32 alpha_x{ 1e-4 };    // roughness: 0 -> smooth
+  f32 alpha_y{ 1e-4 };    // if (alpha_y = alpha_x) -> isotropic
 };
 
-BSDFSample sample_smooth(Conductor mat, Vector3f wo)
-{
-  Vector3f wi = reflect(wo, Vector3f{0.f, 0.f, 1.f});
-  if (!same_hemisphere(wo, wi))
-    return BSDFSample{};
-
-  f32 cos_i = std::abs(wi.z);
-  if (cos_i <= 0.f)
-    return BSDFSample{};
-
-  Color3f F = fresnel_conductor(cos_i, mat.eta, mat.k);
-
-  BSDFSample s{
-    .wi = wi,
-    .f = F / cos_i,
-    .pdf = 1.f,
-    .cos_i = cos_i,
-    .valid = true
-  };
-  return s;
-}
-
-BSDFSample sample_rough(Conductor mat, Vector3f wo, TrowbridgeReitzDistribution distrib, RandomGenerator& rng)
-{
-  Vector3f wm = distrib.sample_wm(wo, rng);
-  f32 cos_om  = dot(wo, wm);
-  if (cos_om <= 0.f)
-    return BSDFSample{};   // safety; VNDF guarantees > 0
-
-  Vector3f wi = reflect(wo, wm);
-  if (!same_hemisphere(wo, wi))
-    return BSDFSample{};
-
-  f32 cos_i = std::abs(wi.z);
-  f32 cos_o = std::abs(wo.z);
-  if (cos_i <= 0.f || cos_o <= 0.f)
-    return BSDFSample{};
-
-  Color3f F = fresnel_conductor(cos_om, mat.eta, mat.k);
-
-  f32 Dv = distrib.D(wm);        // NDF (1-arg) — in the BRDF
-  f32 Gv = distrib.G(wo, wi);    // height-correlated Smith
-  Color3f f = F * (Dv * Gv) / (4.f * cos_i * cos_o);
-  f32 pdf = distrib.D(wo, wm) / (4.f * cos_om);
-
-  BSDFSample s{
-    .wi = wi,
-    .f = f,
-    .pdf = pdf,
-    .cos_i = cos_i,
-    .valid = true
-  };
-  return s;
-}
-
-export BSDFSample sample_material(Conductor mat, Vector3f wo, RandomGenerator& rng)
+export BSDFSample sample_material(const Conductor& mat, Vector3f wo, RandomGenerator& rng)
 {
   TrowbridgeReitzDistribution distrib{mat.alpha_x, mat.alpha_y};
   BSDFSample s;
 
   // handle smooth case
   if (distrib.effectively_smooth())
-  {
     s = sample_smooth(mat, wo);
-    s.is_specular = true; // smooth -> specular
-  }
   // handle roughness
   else
     s = sample_rough(mat, wo, distrib, rng);
   return s;
 }
 
-export Color3f eval_material(Conductor mat, Vector3f wo, Vector3f wi)
+export Color3f eval_material(const Conductor& mat, Vector3f wo, Vector3f wi)
 {
   // Opposite hemispheres: return 0 (a conductor does not transmit).
   if (!same_hemisphere(wo, wi)) return Color3f{0.f};
@@ -121,4 +67,88 @@ export Color3f eval_material(Conductor mat, Vector3f wo, Vector3f wi)
   f32 Dv = distrib.D(wh);
   f32 Gv = distrib.G(wo, wi);
   return Color3f{(F * Dv * Gv) / (4.f * cos_i * cos_o)};
+}
+
+export f32 pdf_material(const Conductor& mat, Vector3f wo, Vector3f wi)
+{
+  // Evaluates the probability density that sample_material(Conductor) would have produced direction `wi`.
+
+  if (!same_hemisphere(wo, wi))
+    return 0.f; // a conductor does not transmit, so the PDF is zero for opposite hemispheres
+
+  TrowbridgeReitzDistribution distrib{mat.alpha_x, mat.alpha_y};
+
+  // Smooth conductor: a Dirac delta. No finite density can be assigned to any specific direction
+  if (distrib.effectively_smooth())
+    return 0.f;
+
+  Vector3f wm = normalize(wo + wi);
+  f32 cos_om = dot(wo, wm);
+  if (cos_om <= 0.f)
+    return 0.f;
+
+  // Identical expression to sample_rough
+  f32 pdf = distrib.D(wo, wm) / (4.f * cos_om);
+  return pdf;
+}
+
+// ================================
+// Private internal functions
+// ================================
+
+BSDFSample sample_smooth(const Conductor& mat, Vector3f wo)
+{
+  Vector3f wi = reflect(wo, Vector3f{0.f, 0.f, 1.f});
+  if (!same_hemisphere(wo, wi))
+    return BSDFSample{};
+
+  f32 cos_i = std::abs(wi.z);
+  if (cos_i <= 0.f)
+    return BSDFSample{};
+
+  Color3f F = fresnel_conductor(cos_i, mat.eta, mat.k);
+
+  BSDFSample s{
+    .wi = wi,
+    .f = F / cos_i,
+    .pdf = 1.f,
+    .cos_i = cos_i,
+    .valid = true,
+    .is_specular = true
+  };
+  return s;
+}
+
+BSDFSample sample_rough(const Conductor& mat, Vector3f wo, TrowbridgeReitzDistribution distrib, RandomGenerator& rng)
+{
+  Vector3f wm = distrib.sample_wm(wo, rng);
+  f32 cos_om  = dot(wo, wm);
+  if (cos_om <= 0.f)
+    return BSDFSample{};   // safety; VNDF guarantees > 0
+
+  Vector3f wi = reflect(wo, wm);
+  if (!same_hemisphere(wo, wi))
+    return BSDFSample{};
+
+  f32 cos_i = std::abs(wi.z);
+  f32 cos_o = std::abs(wo.z);
+  if (cos_i <= 0.f || cos_o <= 0.f)
+    return BSDFSample{};
+
+  Color3f F = fresnel_conductor(cos_om, mat.eta, mat.k);
+
+  f32 Dv = distrib.D(wm);        // NDF (1-arg) — in the BRDF
+  f32 Gv = distrib.G(wo, wi);    // height-correlated Smith
+  Color3f f = F * (Dv * Gv) / (4.f * cos_i * cos_o);
+  f32 pdf = distrib.D(wo, wm) / (4.f * cos_om);
+
+  BSDFSample s{
+    .wi = wi,
+    .f = f,
+    .pdf = pdf,
+    .cos_i = cos_i,
+    .valid = true,
+    .is_specular = false
+  };
+  return s;
 }

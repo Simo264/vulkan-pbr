@@ -47,7 +47,8 @@ export LightSample sample_Li(const UniformInfiniteLight& light, Point3f ps, Rand
     .wi   = wi,
     .L    = Li,
     .pdf  = pdf,
-    .dist = dist
+    .dist = dist,
+    .is_delta = false
   };
   return sample;
 }

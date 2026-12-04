@@ -10,9 +10,9 @@ import core;
 import std;
 
 export using LightSource = std::variant<PointLight,
-                                        DiffuseAreaLight,
-                                        UniformInfiniteLight,
-                                        ImageInfiniteLight>;
+                                        DiffuseAreaLight
+                                        /*UniformInfiniteLight,
+                                          ImageInfiniteLight*/>;
 
 export using InfiniteLightSource = std::variant<UniformInfiniteLight, ImageInfiniteLight>;
 
@@ -27,4 +27,12 @@ export Color3f L(const ImageInfiniteLight&   light, Point3f pe, Vector3f ne, Vec
 export LightSample sample_Li(const PointLight&            light, Point3f ps, RandomGenerator& rng);
 export LightSample sample_Li(const DiffuseAreaLight&      light, Point3f ps, RandomGenerator& rng);
 export LightSample sample_Li(const UniformInfiniteLight&  light, Point3f ps, RandomGenerator& rng);
-export LightSample sample_Li(const ImageInfiniteLight&    light, Point3f ps, RandomGenerator& rng);
+export LightSample sample_Li(const ImageInfiniteLight&    light, Point3f ps, RandomGenerator& rng, bool allow_incomplete_PDF = false);
+
+
+// pdf_Li() is the light-sampling equivalent of pdf_material(). It answers this question:
+// If I were to sample this light from a given reference point, what is the probability density of generating the direction wi?
+export f32 pdf_Li(const PointLight&            light, Point3f ps, Vector3f wi);
+export f32 pdf_Li(const DiffuseAreaLight&      light, Point3f ps, Vector3f wi);
+export f32 pdf_Li(const UniformInfiniteLight&  light, Point3f ps, Vector3f wi);
+export f32 pdf_Li(const ImageInfiniteLight&    light, Point3f ps, Vector3f wi);

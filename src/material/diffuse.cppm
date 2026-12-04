@@ -12,7 +12,7 @@ export struct Diffuse
   Color3f albedo{0.9f}; // reflactance
 };
 
-export BSDFSample sample_material(Diffuse mat, Vector3f wo, RandomGenerator& rng)
+export BSDFSample sample_material(const Diffuse& mat, Vector3f wo, RandomGenerator& rng)
 {
   Vector3f wi = sample_cosine_hemisphere(rng);
   if (!same_hemisphere(wo, wi))
@@ -27,12 +27,13 @@ export BSDFSample sample_material(Diffuse mat, Vector3f wo, RandomGenerator& rng
     .f       = Color3f{mat.albedo / PI},
     .pdf     = cos_i / PI,
     .cos_i   = cos_i,
-    .valid   = true
+    .valid   = true,
+    .is_specular = false
   };
   return s;
 }
 
-export Color3f eval_material(Diffuse mat, Vector3f wo, Vector3f wi)
+export Color3f eval_material(const Diffuse& mat, Vector3f wo, Vector3f wi)
 {
   if (!same_hemisphere(wo, wi))
     return Color3f{0.f};
@@ -43,4 +44,20 @@ export Color3f eval_material(Diffuse mat, Vector3f wo, Vector3f wi)
   //   equals albedo.
   //   Reflection only: if wo and wi lie in opposite hemispheres, return 0.
   return mat.albedo / PI; // This is the BRDF function for Diffuse material
+}
+
+export f32 pdf_material(const Diffuse& mat, Vector3f wo, Vector3f wi)
+{
+  // For Diffuse, sample_material(Diffuse) draws `wi` from a cosine-weighted hemisphere, so the density is:
+  //    cos(theta_i) / pi
+  // on the same hemisphere as `wo`, and zero on the opposite one.
+
+  if (!same_hemisphere(wo, wi))
+      return 0.f;
+
+  f32 cos_i = wi.z;
+  if (cos_i <= 0.f)
+      return 0.f;
+
+  return cos_i / PI;
 }

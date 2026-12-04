@@ -3,6 +3,7 @@ export module light_source:diffuse_area_light;
 import :light_sample;
 
 import core;
+import camera;
 import std;
 
 import primitive;
@@ -53,17 +54,20 @@ export LightSample sample_Li(const DiffuseAreaLight& light, Point3f ps, RandomGe
 
   Vector3f to_light = pe - ps; // direction from the shaded point to the emitted point
   f32 dist = length(to_light); //  distance from light
-  if (dist < 1e-6f) return LightSample{}; // degenerate
+  if (dist < 1e-6f)
+    return LightSample{}; // degenerate
 
   f32 d2 = dist*dist;
 
   Vector3f wi = to_light / dist; // normalize
   f32 cos_e = dot(ne, -wi); // angle at the light
   f32 abs_cos = std::abs(cos_e);
-  if (abs_cos < 1e-8f) return LightSample{};  // grazing
+  if (abs_cos < 1e-8f)
+    return LightSample{};  // grazing
 
   Color3f Le = L(light, pe, ne, -wi); // the radiance emitted by the light source
-  if(Le == Color3f{0.f}) return LightSample{};
+  if(Le == Color3f{0.f})
+    return LightSample{};
 
   f32 pdf = sample.pdf_area * d2 / abs_cos; // area -> solid angle
 
@@ -71,7 +75,47 @@ export LightSample sample_Li(const DiffuseAreaLight& light, Point3f ps, RandomGe
     .wi   = wi,
     .L    = Le,
     .pdf  = pdf,
-    .dist = dist
+    .dist = dist,
+    .is_delta = false
   };
   return ls;
+}
+
+export f32 pdf_Li(const DiffuseAreaLight& light, Point3f ps, Vector3f wi)
+{
+  // Evaluation twin of sample_Li: draws nothing, casts a single ray against
+  // the light's shape to recover the sampled point, and reports the same
+  // density sample_Li would have assigned. 
+  //
+  // The density is uniform over the shape's area (1/area),
+
+  Ray ray{ps, wi, MAX_FLOAT_32};
+  auto hit = std::visit([&](const auto& s) { return intersect_primitive(s, ray, 1e-4f, MAX_FLOAT_32); }, light.shape);
+  if (!hit)
+    return 0.f;
+
+  f32 dist = hit->t;
+  if (dist < 1e-6f)
+    return 0.f;
+
+  f32 d2 = dist * dist;
+  f32 area = std::visit([](const auto& s) { return s.surface.area; }, light.shape);
+  if (area <= 0.f)
+    return 0.f;
+
+  f32 cos_e = dot(hit->n, -wi);
+  f32 abs_cos = std::abs(cos_e);
+  if (abs_cos < 1e-8f)
+    return 0.f;
+
+  bool two_sided = std::visit([](const auto& s) { return s.surface.two_sided; }, light.shape);
+  if (!two_sided && cos_e <= 0.f)
+    return 0.f;
+
+  Color3f Le = std::visit([](const auto& s) { return s.surface.Le; }, light.shape);
+  if (Le == Color3f{0.f})
+    return 0.f;
+
+  f32 pdf = (1.f / area) * d2 / abs_cos; // area -> solid angle
+  return pdf;
 }

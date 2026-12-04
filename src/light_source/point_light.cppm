@@ -7,10 +7,8 @@ import std;
 
 export struct PointLight
 {
-  explicit PointLight(Point3f p, f32 intensity) : position{p}, intensity{intensity} {}
-
-  Point3f position;
-  f32 intensity;
+  Point3f position{0.f};  // position of the point light in world space
+  f32 intensity{0.f};     // intensity of the point light (in units of radiance)
 };
 
 export Color3f L(const PointLight&, Point3f, Vector3f, Vector3f)
@@ -31,7 +29,18 @@ export LightSample sample_Li(const PointLight& light, Point3f p, RandomGenerator
     .wi   = d / dist, // = normalize(d)
     .L    = Color3f{light.intensity / (dist*dist)}, // l.intensity / (dist*dist);
     .pdf  = 1.f,
-    .dist = dist
+    .dist = dist,
+    .is_delta = true
   };
   return sample;
+}
+
+export f32 pdf_Li([[maybe_unused]] const PointLight& light, [[maybe_unused]] Point3f ps, [[maybe_unused]] Vector3f wi)
+{
+  // A point light is a Dirac delta in position: sample_Li produces exactly
+  // one direction per shading point (the direction toward the light), with
+  // probability 1. Any other direction has probability 0.
+  //
+  // No finite direction has positive density, and pdf_Li returns 0 for every `wi`.
+  return 0.f;
 }
