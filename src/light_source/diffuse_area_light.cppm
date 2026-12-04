@@ -3,7 +3,6 @@ export module light_source:diffuse_area_light;
 import :light_sample;
 
 import core;
-import camera;
 import std;
 
 import primitive;
@@ -85,7 +84,7 @@ export f32 pdf_Li(const DiffuseAreaLight& light, Point3f ps, Vector3f wi)
 {
   // Evaluation twin of sample_Li: draws nothing, casts a single ray against
   // the light's shape to recover the sampled point, and reports the same
-  // density sample_Li would have assigned. 
+  // density sample_Li would have assigned.
   //
   // The density is uniform over the shape's area (1/area),
 

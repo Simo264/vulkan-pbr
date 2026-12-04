@@ -1,12 +1,9 @@
 export module scene;
 
 import core;
-import std;
-
-import camera;
-import hit_record;
 import primitive;
 import light_source;
+import std;
 
 export class Scene
 {
@@ -33,7 +30,31 @@ public:
   }
   void set_environment(InfiniteLightSource l) { m_environment_light = l; }
 
-  std::optional<HitRecord> intersect(Ray ray, f32 t_min = 1e-4f, f32 t_max = MAX_FLOAT_32) const
+  // returns true on the first intersection in [t_min, t_max].
+  bool any_hit(Ray ray, f32 t_min = 1e-3f) const
+  {
+    for (const auto& obj : m_objects)
+    {
+      bool hit = std::visit([&](const auto& shape) { return intersect_primitive(shape, ray, t_min, ray.t_max).has_value();}, obj);
+      if (hit)
+        return true;
+    }
+    return false;
+  }
+
+  // builds the shadow ray from a surface point toward a light and test visibility.
+  bool is_occluded(Point3f p, Vector3f n, Vector3f wi_world, f32 distance) const
+  {
+    f32 side = std::copysign(1.f, dot(wi_world, n));
+    Point3f origin = p + n * (side * 1e-3f);
+    f32 t_max = distance * (1.f - 1e-3f);
+
+    Ray shadow_ray{origin, wi_world, t_max};
+    return any_hit(shadow_ray);
+  }
+
+  // returns the closest intersection in [t_min, t_max], or std::nullopt if no intersection.
+  std::optional<HitRecord> intersect(Ray ray, f32 t_min = 1e-3f, f32 t_max = MAX_FLOAT_32) const
   {
     std::optional<HitRecord> best = std::nullopt;
     f32 closest = std::min(t_max, ray.t_max);

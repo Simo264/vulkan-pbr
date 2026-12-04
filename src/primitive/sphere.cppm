@@ -2,14 +2,11 @@ export module primitive:sphere;
 
 import :primitive_sample;
 import :surface;
+import :hit_record;
 
 import core;
-import std;
-
-import camera;
-import hit_record;
-import material;
 import sampling;
+import std;
 
 export struct Sphere
 {

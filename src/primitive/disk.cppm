@@ -1,15 +1,12 @@
 export module primitive:disk;
 
 import :primitive_sample;
+import :hit_record;
 import :surface;
 
 import core;
-import std;
-
-import camera;
-import hit_record;
-import material;
 import sampling;
+import std;
 
 export struct Disk
 {

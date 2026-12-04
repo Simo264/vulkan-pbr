@@ -1,16 +1,16 @@
 export module primitive;
 
 export import :primitive_sample;
+export import :hit_record;
 export import :surface;
-export import :plane;
 export import :sphere;
-export import :cube;
 export import :disk;
+
+// export import :plane;
+// export import :cube;
 
 import core;
 import std;
-
-import hit_record;
 
 export using Primitive = std::variant<Disk,
                                       Sphere

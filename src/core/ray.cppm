@@ -1,4 +1,4 @@
-export module camera:ray; // export submodule ray
+export module core.ray; // export submodule ray
 
 import core.types;
 import core.math;

@@ -8,10 +8,11 @@ to leverage GPU acceleration via Vulkan.
 
 ## Primitives
 
-- Plane
 - Disk
 - Sphere
-- Cube
+<!-- Plane -->
+<!-- Cube -->
+<!-- Triangle Mesh -->
 
 ## Materials
 
@@ -20,8 +21,16 @@ to leverage GPU acceleration via Vulkan.
 - Dielectric
 - Roughness via Microfacet Theory
 
+## Lighting
+
+- Point Light
+- Diffuse Area Light
+- Uniform Infinite Light
+- Image Infinite Light
+
 ## Implemented features
 
+<!-- BVH -->
 - Multiple Importance Sampling (MIS)
 - Environment Map
 

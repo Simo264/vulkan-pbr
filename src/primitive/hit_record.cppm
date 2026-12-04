@@ -1,4 +1,4 @@
-export module hit_record;
+export module primitive:hit_record;
 
 import core;
 import material;
