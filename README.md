@@ -52,29 +52,6 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 - Environment direct illumination uses the environment PDF and the BSDF PDF.
 - BSDF rays that hit an area light or escape to the environment receive the corresponding complementary MIS weight.
 
-## Implemented features
-
-<!-- BVH -->
-- Multiple Importance Sampling (MIS)
-- Environment Map
-
-## Gallery
-
-<details>
-<summary>Show screenshots</summary>
-
-**Materials preview**
-![materials_preview](figures/materials_preview.png)
-
-**Single diffuse area light (disk)**
-![disk_area_light](figures/disk_area_light.png)
-
-**Single diffuse area light (sphere)**
-![sphere_area_light](figures/sphere_area_light.png)
-
-**Environment map and diffuse area light (disk)**
-![environment_map](figures/environment_map.png)
-
 ## Requirements
 
 - A C++23 compiler with module support (e.g. GCC 14+)
@@ -114,3 +91,22 @@ cmake --build --preset gcc-debug
 - [ ] Surface reflection integrators (chapter 13)
 - [ ] Volume scattering (chapter 11)
 - [ ] Volume rendering (chapter 14)
+
+
+## Gallery
+
+<details>
+<summary>Show screenshots</summary>
+
+**Materials preview**
+![materials_preview](figures/materials_preview.png)
+
+**Single diffuse area light (disk)**
+![disk_area_light](figures/disk_area_light.png)
+
+**Single diffuse area light (sphere)**
+![sphere_area_light](figures/sphere_area_light.png)
+
+**Environment map and diffuse area light (disk)**
+![environment_map](figures/environment_map.png)
+</details>
