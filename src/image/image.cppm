@@ -34,6 +34,11 @@ export struct ImageHDR
   i32 height{0};
   i32 channels{0};
 
+  void print()
+  {
+    std::println("[ImageHDR] {}x{}, {} channels, {} pixels", width, height, channels, pixels.size());
+  }
+
   bool is_valid() const
   {
     return width > 0 && height > 0 && channels > 0 && pixels.size() == static_cast<usize>(width) * height * channels;

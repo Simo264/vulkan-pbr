@@ -18,15 +18,8 @@ Point2f equalarea_sphere_to_square(Vector3f d);
 export class ImageInfiniteLight
 {
 public:
-  ImageInfiniteLight(std::shared_ptr<ImageHDR> radiance_map, f32 radius = 100.f, Transform render_from_light = Transform{})
+  ImageInfiniteLight(ImageHDR radiance_map, f32 radius = 100.f, f32 exposure = 1.f, Transform render_from_light = Transform{})
   {
-    if(!radiance_map)
-      throw std::runtime_error("ImageInfiniteLight: radiance map cannot be null");
-
-    this->radiance_map = radiance_map;
-    this->r = radius;
-    this->render_from_light = render_from_light;
-
     // PBRT samples image locations with probability proportional to their brightness. This is called importance sampling.
     // Bright regions are chosen more often because they are more likely to make a large contribution to the lighting integral.
     // PBRT builds two sampling distributions from the same environment image:
@@ -34,11 +27,11 @@ public:
     // 2. Compensated distribution: concentrates samples on unusually bright regions
 
     // Build sampling weights from pixel luminance
-    std::vector<f32> weights = this->get_sampling_weights(*radiance_map);
+    std::vector<f32> weights = this->get_sampling_weights(radiance_map);
 
     // Full distribution: proportional to brightness
-    i32 w = radiance_map->width;
-    i32 h = radiance_map->height;
+    i32 w = radiance_map.width;
+    i32 h = radiance_map.height;
     full_distr = PiecewiseConstant2D{weights, w, h};
 
     // Compensated distribution: only the unusually bright pixels
@@ -56,23 +49,37 @@ public:
     // If every compensated weight is 0 -> uniform image
     if(compensated_valid)
       compensated_distr = PiecewiseConstant2D{compensated_weights, w, h};
+
+    this->r = radius;
+    this->exposure = exposure;
+    this->render_from_light = render_from_light;
+    this->radiance_map = std::move(radiance_map);
   }
+
+  ImageInfiniteLight(const ImageInfiniteLight&) = delete;
+  ImageInfiniteLight& operator=(const ImageInfiniteLight&) = delete;
+  ImageInfiniteLight(ImageInfiniteLight&&) = default;
+  ImageInfiniteLight& operator=(ImageInfiniteLight&&) = default;
 
   // Look up the radiance of the environment at image coordinates (u, v).
   Color3f image_Le(Point2f uv) const
   {
-    const ImageHDR& img = *radiance_map;
-    i32 x = std::clamp(static_cast<i32>(uv.x * img.width),  0, img.width  - 1);
-    i32 y = std::clamp(static_cast<i32>(uv.y * img.height), 0, img.height - 1);
-    i32 idx = (y * img.width + x) * img.channels;
-    return Color3f{ img.pixels[idx+0],
-                    img.pixels[idx+1],
-                    img.pixels[idx+2]};
+    i32 width = radiance_map.width;
+    i32 height = radiance_map.height;
+    i32 channels = radiance_map.channels;
+    const auto& pixels = radiance_map.pixels;
+
+    i32 x = std::clamp(static_cast<i32>(uv.x * width),  0, width  - 1);
+    i32 y = std::clamp(static_cast<i32>(uv.y * height), 0, height - 1);
+    i32 idx = (y * width + x) * channels;
+    Color3f Le = Color3f{ pixels[idx+0], pixels[idx+1], pixels[idx+2]};
+    return Le * exposure;
   }
 
-  std::shared_ptr<ImageHDR> radiance_map{}; // HDR image that represents the distribution of incident radiance in a real-world environment
-  Transform render_from_light{};            // The transform is a rotation that orients the environment map.
-  f32 r{0.f};                               // radius of the sphere that surrounds the scene, used to compute the distance to the light source
+  ImageHDR radiance_map;           // HDR image that represents the distribution of incident radiance in a real-world environment
+  Transform render_from_light{};   // The transform is a rotation that orients the environment map.
+  f32 r{0.f};                      // radius of the sphere that surrounds the scene, used to compute the distance to the light source
+  f32 exposure{1.f};               // exposure / intensity
 
   PiecewiseConstant2D full_distr;         // the full image distribution
   PiecewiseConstant2D compensated_distr;  // the compensated distribution
@@ -112,10 +119,8 @@ export Color3f L(const ImageInfiniteLight& light, Point3f /*pe*/, Vector3f /*ne*
 {
   // We transform w from the rendering space to the light space using the inverse of render_from_light
   Vector3f w_light = normalize(inverse(light.render_from_light)(w));
-
   // Let’s convert the direction into (u, v) coordinates within the square [0,1]^2 using the equal-area projection.
   Point2f uv = equalarea_sphere_to_square(w_light);
-
   // Look up the nearest pixel.
   Color3f Le = light.image_Le(uv);
   return Le;
@@ -124,22 +129,21 @@ export Color3f L(const ImageInfiniteLight& light, Point3f /*pe*/, Vector3f /*ne*
 export LightSample sample_Li(const ImageInfiniteLight&  light, Point3f ps, RandomGenerator& rng, bool allow_incomplete_PDF)
 {
   // Choose the distribution.
-  //  - allowIncompletePDF = true : integrator is already sampling the BSDF,
+  //  - allow_incomplete_PDF = true : integrator is already sampling the BSDF,
   //    so the light only needs to cover the bright regions. Use the compensated distribution.
-  //  - allowIncompletePDF = false: NEE needs a complete coverage of the sphere,
+  //  - allow_incomplete_PDF = false: NEE needs a complete coverage of the sphere,
   //    so use the full distribution.
   //
   // If the compensated distribution is degenerate, refuse to sample: return pdf = 0
   // and let the integrator fall back to BSDF sampling.
 
-  const PiecewiseConstant2D* dist = allow_incomplete_PDF ?
-      &light.compensated_distr : &light.full_distr;
+  const PiecewiseConstant2D* dist = allow_incomplete_PDF ? &light.compensated_distr : &light.full_distr;
 
   // Degenerate distribution (all weights zero) → cannot sample.
   if (dist->integral() == 0.f)
     return LightSample{}; // pdf = 0
 
-  // (2) Sample image coordinates with probability proportional to the image brightness.
+  // Sample image coordinates with probability proportional to the image brightness.
   // `map_pdf` is the density in [0,1]^2.
 
   f32 map_pdf = 0.f;
@@ -152,16 +156,9 @@ export LightSample sample_Li(const ImageInfiniteLight&  light, Point3f ps, Rando
   // light-space -> render-space.
   Vector3f wi = normalize(light.render_from_light(w_light));
 
-  // Equal-area Jacobian:
-  //    dw = 4PI du dv
   f32 pdf = map_pdf / (4.f * PI); // This is exact for the octahedral mapping
-
-  // Radiance lookup
   Color3f Le = light.image_Le(uv);
-
-  // Shadow-ray length
-  f32 dist_to_env = 2.f * light.r;
-
+  f32 dist_to_env = 2.f * light.r; // Shadow-ray length
   LightSample ls{
     .wi = wi,
     .L  = Le,
@@ -170,6 +167,26 @@ export LightSample sample_Li(const ImageInfiniteLight&  light, Point3f ps, Rando
     .is_delta = false
   };
   return ls;
+}
+
+// Return the density (in solid angle) of sampling direction wi from the
+// environment light, given the sampling strategy controlled by
+// allow_incomplete_PDF. Must return the exact value that sample_Li would
+// have returned for the same wi and the same flag - this is what makes
+// MIS consistent.
+export f32 pdf_Li(const ImageInfiniteLight& light, Point3f ps, Vector3f wi, bool allow_incomplete_PDF)
+{
+  // Choose the same distribution as sample_Li. The allow_incomplete_PDF = true means BSDF sampling is already covering the diffuse
+  // contribution, so the light only needs to cover the bright regions (compensated distribution).
+  const PiecewiseConstant2D& dist = allow_incomplete_PDF ? light.compensated_distr : light.full_distr;
+
+  if (dist.integral() == 0.f)
+    return 0.f;
+
+  Vector3f w_light = normalize(inverse(light.render_from_light)(wi));
+  Point2f uv = equalarea_sphere_to_square(w_light);
+  f32 map_pdf = dist.pdf(uv);
+  return map_pdf / (4.f * PI);
 }
 
 
@@ -244,50 +261,3 @@ Point2f equalarea_sphere_to_square(Vector3f d)
   // map from [-1,1]^2 to [0,1]^2.
   return Point2f{ (u + 1.f) / 2.f, (v + 1.f) / 2.f };
 }
-
-
-
-#if 0
-// Return the density (in solid angle) of sampling direction wi from the
-// environment light, given the sampling strategy controlled by
-// allowIncompletePDF. Must return the exact value that sample_Li would
-// have returned for the same wi and the same flag — this is what makes
-// MIS consistent.
-f32 PDF_Li(const ImageInfiniteLight& light,
-           Point3f ps,
-           Vector3f wi,
-           bool allowIncompletePDF)
-{
-    // (1) Choose the same distribution as sample_Li. allowIncompletePDF
-    //     = true means BSDF sampling is already covering the diffuse
-    //     contribution, so the light only needs to cover the bright
-    //     regions (compensated distribution).
-    const PiecewiseConstant2D* dist = allowIncompletePDF
-        ? &light.compensated_distr
-        : &light.full_distr;
-
-    // (2) Degenerate distribution: cannot produce meaningful pdf.
-    //     Return 0, which makes MIS assign weight 0 to this strategy
-    //     and fall back to the other one (BSDF sampling).
-    if (dist->integral() == 0.f) return 0.f;
-
-    // (3) Direction: render space → light space. wi is the world-space
-    //     direction (as returned by sample_Li); its light-space
-    //     counterpart is what the image is parameterized by.
-    //     This is the inverse of the transform used in sample_Li.
-    Vector3f w_light = normalize(inverse(light.render_from_light)(wi));
-
-    // (4) Direction → image coordinates via the equal-area mapping.
-    //     Exact inverse of equalarea_square_to_sphere used in sample_Li.
-    Point2f uv = equalarea_sphere_to_square(w_light);
-
-    // (5) Image-domain density at uv.
-    f32 map_pdf = dist->pdf(uv);
-
-    // (6) Image domain → solid angle. Because the octahedral mapping
-    //     is equal-area, dω = 4π du dv with a *constant* Jacobian —
-    //     no sinθ factor. This is the entire reason PBRT requires the
-    //     equal-area parameterization for environment maps.
-    return map_pdf / (4.f * PI);
-}
-#endif

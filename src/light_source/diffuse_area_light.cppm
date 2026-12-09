@@ -15,22 +15,22 @@ import sampling;
 // This is why it is called diffuse: it behaves like a Lambertian emitter.
 export struct DiffuseAreaLight
 {
-  DiffuseAreaLight(Primitive shape)
-  {
-    this->power = std::visit([&](const auto& s){ return s.surface.power(); }, shape);
-    this->shape = shape;
-  }
+  DiffuseAreaLight(Primitive shape) : shape{shape} {}
 
-  Primitive shape{}; // shape: the geometric surface that emits light (disk, sphere, quad, ecc.)
-  Color3f power{};   // power (per-channel) Phi = pi * area * Le * scale (times 2 if two_sided)
+  f32 get_area() const { return std::visit([](const auto& primitive) { return primitive.surface.area; }, shape); }
+
+  Primitive shape; // the geometric surface that emits light (disk, sphere, quad, ecc.)
 };
 
 export Color3f L(const DiffuseAreaLight& light, Point3f pe, Vector3f ne, Vector3f w)
 {
-  auto value = std::visit([&](const auto& s) {
-    if (!s.surface.two_sided && dot(ne, w) <= 0.f)
+  Color3f value = std::visit([&](const auto& primitive) {
+
+    bool two_sided = primitive.surface.two_sided;
+    if (!two_sided && dot(ne, w) <= 0.f)
       return Color3f{0.f};
-    return s.surface.Le;
+
+    return primitive.surface.Le;
   }, light.shape);
 
   return value;

@@ -10,7 +10,7 @@ import material;
 import render;
 import std;
 
-std::shared_ptr<ImageHDR> init_hdr()
+ImageHDR load_hdr()
 {
   auto res = stb::load_image_rgb8("hdr/env-midday-sunflowers.png");
   if(!res)
@@ -24,41 +24,36 @@ std::shared_ptr<ImageHDR> init_hdr()
   hdr.height   = ldr.height;
   hdr.channels = ldr.channels;
   hdr.pixels.resize(ldr.pixels.size());
-  constexpr f32 inv_255 = 1.f / 255.f;
-
   for (usize i = 0; i < ldr.pixels.size(); ++i)
   {
+    constexpr f32 inv_255 = 1.f / 255.f;
     f32 srgb = ldr.pixels[i] * inv_255; // normalize between [0,1]
     hdr.pixels[i] = srgb_to_linear(srgb);
   }
-  return std::make_shared<ImageHDR>(std::move(hdr));
+  return hdr;
 }
 
 i32 main()
 {
-
-
-  std::shared_ptr<ImageHDR> hdr_image = init_hdr();
-
   // ==============================
   // Set up scene
   // ==============================
 
   Disk disk_emitter{
-    Point3f{0.f, 4.5f, 0.f},      // center position
-    Vector3f{0.f, -1.f, 0.f},      // normal vector
-    1.5f,                          // radius
-    Diffuse{Color3f{0.f}},         // material: zero albedo -> no reflection
-    Color3f{1.f} * 8.f,           // Le (white)
-    true                           // two_sided
+    Point3f{0.f, 2.0f, 6.f},      // center position
+    Vector3f{0.f, 0.f, -1.f},     // normal vector
+    1.5f,                         // radius
+    Diffuse{Color3f{0.f}},        // material: zero albedo -> no reflection
+    Color3f{1.f} * 8,             // Le (white)
+    true                          // two-sided emission
   };
 
   Sphere sphere_emitter{
-    Point3f{ 0.f, 4.f, 0.f },          // center
-    1.f,                              // radius
-    Diffuse{Color3f{0.f}},             // material: zero albedo -> pure emitter
-    Color3f{1.0f} * 12,                  // Le
-    true                               // two_sided
+    Point3f{0.f, 2.0f, 6.f},       // center
+    1.0f,                         // radius
+    Diffuse{Color3f{0.f}},        // material: zero albedo -> pure emitter
+    Color3f{1.0f} * 16,            // Le
+    true                          // two-sided emission
   };
 
   PointLight point_light{
@@ -66,20 +61,18 @@ i32 main()
     30.f                     // intensity
   };
 
-  // UniformInfiniteLight uniform_env_map{
-  //   Color3f{0.5},    // Le ambient light
-  //   50.f             // Radius of the sphere that surrounds the scene
-  // };
+  UniformInfiniteLight uniform_env_map{Color3f{0.f}, 50.f};
 
-  // ImageInfiniteLight image_env_map{hdr_image, 100.f, rotate_x(-90.f)};
+  ImageHDR radiance_map = load_hdr();
+  ImageInfiniteLight image_env_map{std::move(radiance_map), 100.f, 1.0f, rotate_x(-90.f)};
 
   Scene scene;
 
   //scene.add_light(point_light);
-  //scene.add_light(DiffuseAreaLight{disk_emitter});
-  scene.add_light(DiffuseAreaLight{sphere_emitter});
+  scene.set_light_source(DiffuseAreaLight{disk_emitter});
+  //scene.set_light_source(DiffuseAreaLight{sphere_emitter});
   //scene.set_environment(uniform_env_map);
-  //scene.set_environment(image_env_map);
+  scene.set_environment(std::move(image_env_map));
 
   scene.add_object(Disk{
     Point3f{0.f, -1.f, 0.f},
@@ -117,7 +110,7 @@ i32 main()
   RenderSettings settings{
     .image_width       = 900,
     .image_height      = 720,
-    .samples_per_pixel = 32,
+    .samples_per_pixel = 512,
     .max_depth         = 8,
     .tile_size         = 32,
     .num_threads       = 10, // std::thread::hardware_concurrency()
@@ -125,9 +118,9 @@ i32 main()
   };
 
   Camera camera{
-    Point3f{0.f, 3.f, -7.f}, // position
+    Point3f{0.f, 4.f, -7.f}, // position
     Point3f{0.f, 2.f, 0.f},   // look at
-    90.f,                     // FOV in degrees,
+    60.f,                     // FOV in degrees,
     settings.image_width,
     settings.image_height
   };

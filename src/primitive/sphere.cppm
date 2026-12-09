@@ -14,7 +14,7 @@ export struct Sphere
   explicit Sphere(Point3f center, f32 radius, Material mat = Material{}, Color3f Le = Color3f{0.f}, bool two_sided = false) :
     center{center},
     radius{radius},
-    surface{mat, Le, two_sided, 4.f * PI * radius * radius}
+    surface{mat, Le, 4.f * PI * radius * radius, two_sided}
   {}
 
   Point3f  center{0.f}; // the world position
@@ -45,14 +45,7 @@ export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ra
 
   Point3f p = ray(t);
   Vector3f n = (p - sphere.center) / sphere.radius;
-
-  // denom < 0  ->  ray hits the front face (ray.d points INTO the surface)
-  // denom > 0  ->  ray hits the back face
-  f32 denom = dot(n, ray.d);
-  Color3f Le{0.f};
-  if(sphere.surface.two_sided || denom < 0.f)
-    Le = sphere.surface.Le;
-
+  Color3f Le = sphere.surface.Le;
   HitRecord hit{
     .t = t,
     .p = p,

@@ -31,7 +31,7 @@ export Color3f L(const UniformInfiniteLight& light, Point3f, Vector3f, Vector3f)
   return light.Le;
 }
 
-export LightSample sample_Li(const UniformInfiniteLight& light, Point3f ps, RandomGenerator& rng)
+export LightSample sample_Li(const UniformInfiniteLight& light, Point3f ps, RandomGenerator& rng, bool /*allow_incomplete_PDF*/)
 {
   // Returns a direction sampled uniformly over the full sphere
   // and the radiance emitted along it, for the shading point `ps`.
@@ -51,4 +51,11 @@ export LightSample sample_Li(const UniformInfiniteLight& light, Point3f ps, Rand
     .is_delta = false
   };
   return sample;
+}
+
+export f32 pdf_Li(const UniformInfiniteLight&  light, Point3f ps, Vector3f wi, bool /*allow_incomplete_PDF*/)
+{
+  // The PDF of sampling a direction wi from the environment light is uniform over the sphere.
+  // The allow_incomplete_PDF flag is ignored here, because the uniform infinite light is already uniform over the entire sphere.
+  return 1.0f / (4.0f * PI);
 }

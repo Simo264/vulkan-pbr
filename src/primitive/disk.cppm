@@ -15,7 +15,7 @@ export struct Disk
     center{p},
     normal{normalize(n)},
     radius{radius},
-    surface{mat, Le, two_sided, PI * radius * radius}
+    surface{mat, Le, PI * radius * radius, two_sided}
   {}
 
   Point3f  center{0.f};           // the world position
@@ -26,8 +26,9 @@ export struct Disk
 
 export std::optional<HitRecord> intersect_primitive(const Disk& disk, Ray ray, f32 t_min, f32 t_max)
 {
+  // denom < 0  -> ray hits the front face
   f32 denom = dot(disk.normal, ray.d);
-  if (std::abs(denom) < 1e-8f)
+  if (std::abs(denom) < 1e-4f)
     return std::nullopt; // parallel to the plane
 
   f32 t = dot(disk.center - ray.o, disk.normal) / denom;
@@ -39,14 +40,11 @@ export std::optional<HitRecord> intersect_primitive(const Disk& disk, Ray ray, f
   if (dot(d, d) > disk.radius * disk.radius)
     return std::nullopt;
 
-  // denom < 0  ->  ray hits the front face (ray.d points INTO the surface)
-  // denom > 0  ->  ray hits the back face
-  Color3f Le{0.f};
-  if(disk.surface.two_sided || denom < 0.f)
-    Le = disk.surface.Le;
+  Color3f Le = disk.surface.Le;
+  if(denom > 0.f && !disk.surface.two_sided) // ray hits the back face
+    Le = Color3f{0.f}; // no emission from the back face
 
   Vector3f n = (denom < 0.f) ? disk.normal : -disk.normal;
-
   HitRecord hit{
     .t=t,
     .p=p,

@@ -42,21 +42,19 @@ Materials preview: Diffuse, Conductor, Dielectric
 
 Scene with a single diffuse area light (disk)
 
-![output](figures/disk_diffuse_area_light.png)
+![output](figures/disk_area_light.png)
 
 Scene with a single diffuse area light (sphere)
 
-![output](figures/sphere_diffuse_area_light.png)
+![output](figures/sphere_area_light.png)
 
 Scene with environment map
 
 ![output](figures/environment_map.png)
 
-
 ## Requirements
 
 - CMake 4.0 or newer
-- Ninja build system
 - A compiler with C++23 module support:
   - GCC 16+ or Clang 22+
 - Vulkan SDK

@@ -10,25 +10,30 @@ export class Scene
 public:
   explicit Scene() : m_objects{} {}
 
-  auto& objects() const { return m_objects; }
-  auto& lights() const { return m_lights; }
-  auto& environment_light() const { return m_environment_light; }
+  auto& get_objects()      const { return m_objects; }
+  auto& get_light_source() const { return m_light_source; }
+  auto& get_env_light()    const { return m_env_light; }
 
   void add_object(Primitive obj) { m_objects.push_back(obj); }
-  void add_light(PointLight light) { m_lights.push_back(light); }
-  void add_light(DiffuseAreaLight l)
+  void set_light_source(LightSource light)
   {
-    f32 area = std::visit([&](const auto& s){ return s.surface.area; }, l.shape);
-    if (area <= 0.f) // this shape cannot be an area light
-    {
-      std::println("Warning: Tried to add a DiffuseAreaLight with zero area. Ignoring.");
-      return;
-    }
+    // register both the light source and its geometry in the scene
+    m_light_source = light;
 
-    m_objects.push_back(l.shape); // shape already carries { Le, two_sided }
-    m_lights.push_back(l);
+    std::visit([&](const auto& l) {
+      using T = std::decay_t<decltype(l)>;
+      if constexpr (std::is_same_v<T, DiffuseAreaLight>)
+      {
+        f32 area = l.get_area();
+        if (area <= 0.f)
+          throw std::runtime_error("Area light has zero area. This is not allowed.");
+
+        m_objects.push_back(l.shape);
+      }
+    }, light);
   }
-  void set_environment(InfiniteLightSource l) { m_environment_light = l; }
+
+  void set_environment(EnvironmentLightSource env) { m_env_light = std::move(env); }
 
   // returns true on the first intersection in [t_min, t_max].
   bool any_hit(Ray ray, f32 t_min = 1e-3f) const
@@ -74,6 +79,6 @@ public:
 
 private:
   std::vector<Primitive> m_objects;
-  std::vector<LightSource> m_lights;
-  std::optional<InfiniteLightSource> m_environment_light; // optional: a single uniform infinite light for the entire scene
+  std::optional<LightSource> m_light_source;          // single light source (point light - area light)
+  std::optional<EnvironmentLightSource> m_env_light;  // single uniform infinite light for the entire scene
 };

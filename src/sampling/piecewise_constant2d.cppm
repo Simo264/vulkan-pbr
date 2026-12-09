@@ -81,7 +81,7 @@ export struct PiecewiseConstant2D
 
   // The value of the PDF for a given sample value is computed as the product of the
   // conditional and marginal PDFs for sampling it.
-  f32 pdf(Point2f pr)
+  f32 pdf(Point2f pr) const
   {
     // Out-of-bounds check: return 0.f if pr is outside
     if (pr.x < min.x || pr.x > max.x || pr.y < min.y || pr.y > max.y)
