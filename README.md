@@ -43,8 +43,6 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 - Linear scene traversal, no acceleration structure yet.
 - CPU only.
 
-
-
 ### Multiple Importance Sampling (MIS)
 
 - Light sampling and BSDF sampling are combined using the balance heuristic.

@@ -18,8 +18,13 @@ Point2f equalarea_sphere_to_square(Vector3f d);
 export class ImageInfiniteLight
 {
 public:
-  ImageInfiniteLight(ImageHDR radiance_map, f32 radius = 100.f, f32 exposure = 1.f, Transform render_from_light = Transform{})
+  ImageInfiniteLight(const ImageLDR& radiance_map, f32 radius = 100.f, f32 exposure = 1.f, Transform render_from_light = Transform{})
   {
+    this->r = radius;
+    this->exposure = exposure;
+    this->render_from_light = render_from_light;
+    this->radiance_map = &radiance_map;
+
     // PBRT samples image locations with probability proportional to their brightness. This is called importance sampling.
     // Bright regions are chosen more often because they are more likely to make a large contribution to the lighting integral.
     // PBRT builds two sampling distributions from the same environment image:
@@ -49,25 +54,15 @@ public:
     // If every compensated weight is 0 -> uniform image
     if(compensated_valid)
       compensated_distr = PiecewiseConstant2D{compensated_weights, w, h};
-
-    this->r = radius;
-    this->exposure = exposure;
-    this->render_from_light = render_from_light;
-    this->radiance_map = std::move(radiance_map);
   }
-
-  ImageInfiniteLight(const ImageInfiniteLight&) = delete;
-  ImageInfiniteLight& operator=(const ImageInfiniteLight&) = delete;
-  ImageInfiniteLight(ImageInfiniteLight&&) = default;
-  ImageInfiniteLight& operator=(ImageInfiniteLight&&) = default;
 
   // Look up the radiance of the environment at image coordinates (u, v).
   Color3f image_Le(Point2f uv) const
   {
-    i32 width = radiance_map.width;
-    i32 height = radiance_map.height;
-    i32 channels = radiance_map.channels;
-    const auto& pixels = radiance_map.pixels;
+    i32 width = radiance_map->width;
+    i32 height = radiance_map->height;
+    i32 channels = radiance_map->channels;
+    const auto& pixels = radiance_map->pixels;
 
     i32 x = std::clamp(static_cast<i32>(uv.x * width),  0, width  - 1);
     i32 y = std::clamp(static_cast<i32>(uv.y * height), 0, height - 1);
@@ -76,7 +71,7 @@ public:
     return Le * exposure;
   }
 
-  ImageHDR radiance_map;           // HDR image that represents the distribution of incident radiance in a real-world environment
+  const ImageLDR* radiance_map;    // HDR image that represents the distribution of incident radiance in a real-world environment
   Transform render_from_light{};   // The transform is a rotation that orients the environment map.
   f32 r{0.f};                      // radius of the sphere that surrounds the scene, used to compute the distance to the light source
   f32 exposure{1.f};               // exposure / intensity
@@ -85,7 +80,7 @@ public:
   PiecewiseConstant2D compensated_distr;  // the compensated distribution
 
 private:
-  std::vector<f32> get_sampling_weights(const ImageHDR& radiance_map)
+  std::vector<f32> get_sampling_weights(const ImageLDR& radiance_map)
   {
     // Row-major array: weights[j * W + i] for pixel (i, j)
     i32 W = radiance_map.width;

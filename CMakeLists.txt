@@ -78,7 +78,7 @@ target_sources(material_module PUBLIC FILE_SET CXX_MODULES FILES
   src/material/conductor.cppm
   src/material/dielectric.cppm
 )
-target_link_libraries(material_module PUBLIC core_module bsdf_module)
+target_link_libraries(material_module PUBLIC core_module bsdf_module image_module)
 
 # -------------------------------
 #       Primitives module

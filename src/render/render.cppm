@@ -82,41 +82,26 @@ export void start_rendering(Camera& cam, const Scene& scene, const RenderSetting
   std::println("Rendered in {:.2f} s", total);
 }
 
-export void render_to_image(const Camera& cam, std::string_view filename, const RenderSettings& settings)
+export ImageLDR render_to_image(const Camera& cam, const RenderSettings& settings)
 {
   constexpr auto channels = 3;
-  std::vector<u8> pixels(settings.image_width * settings.image_height * channels);
-
-  auto encode_channel = [&](f32 linear) -> u8 {
-    //f32 exposed = linear * settings.exposure;
-    // f32 mapped  = aces_tonemap(exposed);
-    f32 encoded = linear_to_srgb(linear);
-    f32 norm = std::clamp(linear, 0.f, 1.f);
-    norm = std::round(255.f * norm);
-    return static_cast<u8>(norm);
-  };
-
+  ImageLDR image;
+  image.width = settings.image_width;
+  image.height = settings.image_height;
+  image.channels = channels;
+  image.pixels.resize(settings.image_width * settings.image_height * channels);
   for (i32 j = 0; j < settings.image_height; ++j)
   {
     for (i32 i = 0; i < settings.image_width; ++i)
     {
       Color3f c = cam.film.value_at(i, j);
       i32 idx = (j * settings.image_width + i) * channels;
-      pixels[idx + 0] = encode_channel(c.r);
-      pixels[idx + 1] = encode_channel(c.g);
-      pixels[idx + 2] = encode_channel(c.b);
+      image.pixels[idx + 0] = c.r; // in linear space
+      image.pixels[idx + 1] = c.g; // in linear space
+      image.pixels[idx + 2] = c.b; // in linear space
     }
   }
-
-  ImageLDR image{
-    .pixels   = std::move(pixels),
-    .width    = settings.image_width,
-    .height   = settings.image_height,
-    .channels = channels
-  };
-
-  if (!stb::save_image_rgb8(filename, image))
-    throw std::runtime_error("Failed to save PNG image");
+  return image;
 }
 
 // =================================

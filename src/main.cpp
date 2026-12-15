@@ -10,31 +10,14 @@ import material;
 import render;
 import std;
 
-ImageHDR load_hdr()
-{
-  auto res = stb::load_image_rgb8("hdr/env-midday-sunflowers.png");
-  if(!res)
-    throw std::runtime_error("Failed to load HDR environment map");
-
-  const ImageLDR& ldr = *res;
-  std::println("Loaded HDR environment map: {}x{} pixels, {} channels", ldr.width, ldr.height, ldr.channels);
-
-  ImageHDR hdr;
-  hdr.width    = ldr.width;
-  hdr.height   = ldr.height;
-  hdr.channels = ldr.channels;
-  hdr.pixels.resize(ldr.pixels.size());
-  for (usize i = 0; i < ldr.pixels.size(); ++i)
-  {
-    constexpr f32 inv_255 = 1.f / 255.f;
-    f32 srgb = ldr.pixels[i] * inv_255; // normalize between [0,1]
-    hdr.pixels[i] = srgb_to_linear(srgb);
-  }
-  return hdr;
-}
-
 i32 main()
 {
+  ImageLDR radiance_map = stb::load_image_rgb8("hdr/env-midday-sunflowers.png");
+  std::ranges::for_each(radiance_map.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
+
+  //ImageLDR texture_image = stb::load_image_rgb8("textures/Tiles074_Color.jpg");
+  //std::ranges::for_each(texture_image.pixels, [](f32& value) { value = std::clamp(srgb_to_linear(value), 0.f, 1.f); });
+
   // ==============================
   // Set up scene
   // ==============================
@@ -47,7 +30,6 @@ i32 main()
     Color3f{1.f} * 8,             // Le (white)
     true                          // two-sided emission
   };
-
   Sphere sphere_emitter{
     Point3f{0.f, 2.0f, 6.f},       // center
     1.0f,                         // radius
@@ -55,23 +37,20 @@ i32 main()
     Color3f{1.0f} * 16,            // Le
     true                          // two-sided emission
   };
-
   PointLight point_light{
     Point3f{0.0f, 4.f, 0.f}, // position
     30.f                     // intensity
   };
 
   UniformInfiniteLight uniform_env_map{Color3f{0.f}, 50.f};
-
-  ImageHDR radiance_map = load_hdr();
-  ImageInfiniteLight image_env_map{std::move(radiance_map), 100.f, 1.0f, rotate_x(-90.f)};
+  ImageInfiniteLight image_env_map{radiance_map, 100.f, 0.85f, rotate_x(-90.f)};
 
   Scene scene;
 
   //scene.add_light(point_light);
   scene.set_light_source(DiffuseAreaLight{disk_emitter});
   //scene.set_light_source(DiffuseAreaLight{sphere_emitter});
-  //scene.set_environment(uniform_env_map);
+  //scene.set_environment(std::move(uniform_env_map));
   scene.set_environment(std::move(image_env_map));
 
   scene.add_object(Disk{
@@ -126,6 +105,11 @@ i32 main()
   };
 
   start_rendering(camera, scene, settings);
-  render_to_image(camera, "output.png", settings);
+  ImageLDR output = render_to_image(camera, settings);
+  std::ranges::for_each(output.pixels, [](f32& value) { value = std::clamp(linear_to_srgb(value), 0.f, 1.f); });
+
+  if (!stb::save_image_rgb8("output.png", output))
+    throw std::runtime_error("Failed to save output image");
+
   return 0;
 }

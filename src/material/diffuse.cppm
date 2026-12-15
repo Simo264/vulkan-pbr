@@ -3,6 +3,7 @@ export module material:diffuse;
 import core;
 import bsdf;
 import sampling;
+import image;
 import std;
 
 // The Lambertian model describes a perfect diffuse surface that scatters incident illumination equally in all directions.
@@ -10,6 +11,7 @@ import std;
 export struct Diffuse
 {
   Color3f albedo{0.9f}; // reflactance
+  Texture2D tex_albedo;
 };
 
 export BSDFSample sample_material(const Diffuse& mat, Vector3f wo, RandomGenerator& rng)
