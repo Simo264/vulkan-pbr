@@ -34,7 +34,7 @@ i32 main()
     Point3f{0.f, 2.0f, 6.f},       // center
     1.0f,                         // radius
     Diffuse{Color3f{0.f}},        // material: zero albedo -> pure emitter
-    Color3f{1.0f} * 16,            // Le
+    Color3f{1.0f} * 8,            // Le
     true                          // two-sided emission
   };
   PointLight point_light{
@@ -89,7 +89,7 @@ i32 main()
   RenderSettings settings{
     .image_width       = 900,
     .image_height      = 720,
-    .samples_per_pixel = 512,
+    .samples_per_pixel = 32,
     .max_depth         = 8,
     .tile_size         = 32,
     .num_threads       = 10, // std::thread::hardware_concurrency()
