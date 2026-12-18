@@ -36,19 +36,16 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 - Delta lights and specular bounces use weight 1.
 - Balance and power heuristics.
 
-## Current limitations
-
-- One area light plus one environment light (no light sampler yet).
-- RGB rendering, not spectral.
-- Linear scene traversal, no acceleration structure yet.
-- CPU only.
-
 ### Multiple Importance Sampling (MIS)
 
 - Light sampling and BSDF sampling are combined using the balance heuristic.
 - Area-light direct illumination uses the area-light PDF and the BSDF PDF.
 - Environment direct illumination uses the environment PDF and the BSDF PDF.
 - BSDF rays that hit an area light or escape to the environment receive the corresponding complementary MIS weight.
+
+### Textures
+
+- Spherical texture mapping
 
 ## Requirements
 
@@ -80,7 +77,7 @@ cmake --build --preset clang-debug
 - [ ] Rendering on GPU with Vulkan (book chapter 15)
 
 **Materials and texturing**
-- [ ] Texturing
+- [ ] Texture Sampling and Antialiasing
 - [ ] Normal maps
 - [ ] Bump maps
 - [ ] Mix material
@@ -110,4 +107,7 @@ cmake --build --preset clang-debug
 
 **Environment map and diffuse area light (disk)**
 ![environment_map](figures/environment_map.png)
+
+**Spherical Texture Mapping**
+![environment_map](figures/spherical_texture_mapping.png)
 </details>
