@@ -1,5 +1,5 @@
-export module integrator;
-export import :mis;
+export module render:integrator;
+import :data;
 
 import core;
 import scene;
@@ -7,6 +7,12 @@ import primitive;
 import light_source;
 import bsdf;
 import std;
+
+// private declarations
+Color3f sky_color(Vector3f d);
+Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo);
+f32 balance_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b);
+f32 power_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b);
 
 // ===================================
 // ===== Monte Carlo Integration =====
@@ -88,19 +94,6 @@ import std;
 
 
 
-// private declarations
-Color3f sky_color(Vector3f d);
-Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo);
-
-// When you generate a BSDF sample, you need to preserve information about the previous vertex.
-export struct PreviousVertex
-{
-  Point3f position{0.f};
-  f32 bsdf_pdf{0.f};
-  bool is_specular{false};
-  bool valid{false};
-};
-
 
 export Color3f compute_shading(const Ray& r,
                                const Scene& scene,
@@ -123,7 +116,7 @@ export Color3f compute_shading(const Ray& r,
 
     const auto& env = scene.get_env_light();
     if (!env)
-      return Color3f{0.f}; //return sky_color(r.d);
+      return sky_color(r.d); // This operation is deterministic
 
     // radiance lookup. This operation is deterministic
     Color3f Le = std::visit([&](const auto& l) { return L(l, r.o, Vector3f{0,0,1}, r.d); }, *env);
@@ -195,7 +188,7 @@ export Color3f compute_shading(const Ray& r,
 
   // Indirect illumination -> sample the BSDF material and trace a secondary ray.
   Color3f L_indirect{0.f};
-  BSDFSample bs = std::visit([&](const auto& m) { return sample_material(m, wo, rng); }, hit->mat);
+  BSDFSample bs = std::visit([&](const auto& m) { return sample_material(m, hit->tex_coord, wo, rng); }, hit->mat);
   if(bs.valid && bs.pdf > 0.f && bs.f != Color3f{0.f})
   {
     f32 p_B = bs.pdf;
@@ -229,14 +222,13 @@ Color3f sky_color(Vector3f d)
   f32 t = 0.5f * (d.y + 1.f);
   return lerp(Color3f{1.f, 1.f, 1.f}, Color3f{0.5f, 0.7f, 1.f}, t);
 };
-
 Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo)
 {
   if (ls.pdf == 0.f || ls.L == Color3f{0.f})
     return Color3f{0.f};
 
   Vector3f wi = frame.to_local(ls.wi); // world -> local
-  Color3f bsdf = std::visit([&](const auto& m) { return eval_material(m, wo, wi); }, hit.mat);
+  Color3f bsdf = std::visit([&](const auto& m) { return eval_material(m, hit.tex_coord, wo, wi); }, hit.mat);
   if(bsdf == Color3f{0.f})
     return Color3f{0.f};
 
@@ -254,4 +246,33 @@ Color3f direct_illumination(const Scene& scene, const LightSample& ls, const Hit
     w_L = balance_heuristic(1, p_L, 1, p_B);
   }
   return (w_L * bsdf * cos_i * Li) / p_L;
+}
+
+f32 balance_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b)
+{
+  // The balance heuristic is a common and robust choice of MIS weights:
+  //    w_i (x) = (n_i p_i (x))/(sum_j n_j p_j (x))
+  //
+  // For example, with two strategies, this become:
+  //    w_a (x) = (n_a p_a(x))/(n_a p_a(x) + n_b p_b(x))
+  //    w_b (x) = (n_b p_b(x))/(n_a p_a(x) + n_b p_b(x))
+  f32 a = n_a * pdf_a;
+  f32 b = n_b * pdf_b;
+  f32 sum = a + b;
+  if(sum == 0.f)
+    return 0.f;
+
+  return a / sum;
+}
+f32 power_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b)
+{
+  // An even more effective solution is the Power Heuristic approach (PBRT uses beta=2)
+  //    w_i (x) = ((n_i p_i (x))^2)/(sum_j (n_j p_j (x))^2)
+  f32 a = n_a * pdf_a;
+  f32 b = n_b * pdf_b;
+  f32 sum = a*a + b*b;
+  if(sum == 0.f)
+    return 0.f;
+
+  return (a*a) / sum;
 }

@@ -14,9 +14,9 @@ i32 main()
 {
   ImageLDR radiance_map = stb::load_image_rgb8("hdr/env-midday-sunflowers.png");
   std::ranges::for_each(radiance_map.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
+  ImageLDR texture_tile = stb::load_image_rgb8("textures/uv-checker.png");
+  std::ranges::for_each(texture_tile.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
 
-  //ImageLDR texture_image = stb::load_image_rgb8("textures/Tiles074_Color.jpg");
-  //std::ranges::for_each(texture_image.pixels, [](f32& value) { value = std::clamp(srgb_to_linear(value), 0.f, 1.f); });
 
   // ==============================
   // Set up scene
@@ -34,6 +34,7 @@ i32 main()
     Point3f{0.f, 2.0f, 6.f},       // center
     1.0f,                         // radius
     Diffuse{Color3f{0.f}},        // material: zero albedo -> pure emitter
+    Transform{},                  // texture transfomation
     Color3f{1.0f} * 8,            // Le
     true                          // two-sided emission
   };
@@ -48,10 +49,10 @@ i32 main()
   Scene scene;
 
   //scene.add_light(point_light);
-  scene.set_light_source(DiffuseAreaLight{disk_emitter});
+  //scene.set_light_source(DiffuseAreaLight{disk_emitter});
   //scene.set_light_source(DiffuseAreaLight{sphere_emitter});
   //scene.set_environment(std::move(uniform_env_map));
-  scene.set_environment(std::move(image_env_map));
+  //scene.set_environment(std::move(image_env_map));
 
   scene.add_object(Disk{
     Point3f{0.f, -1.f, 0.f},
@@ -60,12 +61,25 @@ i32 main()
     Diffuse{.albedo = Color3f{0.8f, 0.9f, 1.f}}
   });
   scene.add_object(Sphere{
-    Point3f{3.f, 0.f, 3.f},
-    1.f,
-    Diffuse{.albedo = Color3f{0.75f, 0.15f, 0.15}} // red diffuse
+    Point3f{0.f, 0.f, 0.f}, // center
+    1.f,  // radius
+    Diffuse{.albedo = Color3f{}, .tex_albedo = Texture2D{&texture_tile}}, // material
+    rotate_x(90.f) // texture transformation
   });
   scene.add_object(Sphere{
-    Point3f{-3.5f, 0.f, 1.f},
+    Point3f{-3.f, 0.f, 1.f}, // center
+    1.f,  // radius
+    Diffuse{.albedo = Color3f{}, .tex_albedo = Texture2D{&texture_tile}}, // material
+    rotate_y(90.f) // texture transformation
+  });
+  scene.add_object(Sphere{
+    Point3f{3.f, 0.f, 1.f}, // center
+    1.f,  // radius
+    Diffuse{.albedo = Color3f{}, .tex_albedo = Texture2D{&texture_tile}}, // material
+    rotate_z(90.f) // texture transformation
+  });
+  scene.add_object(Sphere{
+    Point3f{-2.f, 0.f, 5.f},
     1.f,
     Conductor{
       .eta = Color3f{0.155, 0.116, 0.138},  // silver metal
@@ -74,14 +88,14 @@ i32 main()
     }
   });
   scene.add_object(Sphere{
-    Point3f{0.f, 0.f, 0.f},
+    Point3f{2.f, 0.f, 5.f},
     1.f,
     Dielectric{
       .eta = 1.5f,                      // glass
       .alpha_x = 1e-4, .alpha_y = 1e-4  // roughness
     }
   });
-
+  
   // ==============================
   // Prepare for rendering
   // ==============================
@@ -89,7 +103,7 @@ i32 main()
   RenderSettings settings{
     .image_width       = 900,
     .image_height      = 720,
-    .samples_per_pixel = 32,
+    .samples_per_pixel = 128,
     .max_depth         = 8,
     .tile_size         = 32,
     .num_threads       = 10, // std::thread::hardware_concurrency()
@@ -97,9 +111,9 @@ i32 main()
   };
 
   Camera camera{
-    Point3f{0.f, 4.f, -7.f}, // position
+    Point3f{0.f, 5.f, -9.f}, // position
     Point3f{0.f, 2.f, 0.f},   // look at
-    60.f,                     // FOV in degrees,
+    35.f,                     // FOV in degrees,
     settings.image_width,
     settings.image_height
   };

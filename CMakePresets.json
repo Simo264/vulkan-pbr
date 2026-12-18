@@ -4,7 +4,7 @@
     {
       "name": "gcc-debug",
       "displayName": "GCC Debug",
-      "description": "Debug con GCC 16",
+      "description": "Debug with GCC",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/gcc-debug",
       "cacheVariables": {
@@ -15,13 +15,12 @@
     {
       "name": "clang-debug",
       "displayName": "Clang Debug",
-      "description": "Debug con Clang 22",
+      "description": "Debug with Clang",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/clang-debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
-        "CMAKE_CXX_FLAGS": "-stdlib=libc++"
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
       }
     }
   ],

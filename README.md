@@ -61,12 +61,15 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 ```bash
 cmake --preset gcc-debug
 cmake --build --preset gcc-debug
+./build/gcc-debug/vulkan-pbr
 ```
 
-## Running 
+## Building with Clang
 
 ```bash
-./build/gcc-debug/vulkan-pbr
+cmake --preset clang-debug
+cmake --build --preset clang-debug
+./build/clang-debug/vulkan-pbr
 ```
 
 ## Roadmap

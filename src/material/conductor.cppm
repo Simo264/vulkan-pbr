@@ -18,7 +18,7 @@ export struct Conductor
   f32 alpha_y{ 1e-4 };    // if (alpha_y = alpha_x) -> isotropic
 };
 
-export BSDFSample sample_material(const Conductor& mat, Vector3f wo, RandomGenerator& rng)
+export BSDFSample sample_material(const Conductor& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
 {
   TrowbridgeReitzDistribution distrib{mat.alpha_x, mat.alpha_y};
   BSDFSample s;
@@ -32,7 +32,7 @@ export BSDFSample sample_material(const Conductor& mat, Vector3f wo, RandomGener
   return s;
 }
 
-export Color3f eval_material(const Conductor& mat, Vector3f wo, Vector3f wi)
+export Color3f eval_material(const Conductor& mat, Point2f st, Vector3f wo, Vector3f wi)
 {
   // Opposite hemispheres: return 0 (a conductor does not transmit).
   if (!same_hemisphere(wo, wi)) return Color3f{0.f};

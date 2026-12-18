@@ -1,8 +1,6 @@
 export module primitive:disk;
 
-import :primitive_sample;
-import :hit_record;
-import :surface;
+import :data;
 
 import core;
 import sampling;
@@ -49,6 +47,7 @@ export std::optional<HitRecord> intersect_primitive(const Disk& disk, Ray ray, f
     .t=t,
     .p=p,
     .n=n,
+    .tex_coord = Point2f{ 0.f },
     .mat=disk.surface.mat,
     .Le=Le
   };

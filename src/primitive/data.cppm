@@ -1,9 +1,24 @@
-export module primitive:surface;
+export module primitive:data;
 
 import core;
-import std;
-
 import material;
+
+export struct HitRecord
+{
+  f32 t{0.f};                 // ray intersection: r = o + td
+  Point3f p{0.f};             // the surface point
+  Vector3f n{0.f, 0.f, 1.f};  // the surface normal; flipped to face the ray (shading normal)
+  Point2f tex_coord{0.f};
+  Material mat{};
+  Color3f Le{0.f};            // emitted radiance (independent of material)
+};
+
+export struct PrimitiveSample
+{
+  Point3f  p; // world-space point on the surface
+  Vector3f n; // geometric normal at p
+  f32 pdf_area;
+};
 
 export struct Surface
 {

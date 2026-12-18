@@ -19,7 +19,7 @@ export struct Dielectric
   f32 alpha_y{ 1e-4 };   // if (alpha_y = alpha_x) -> isotropic
 };
 
-export BSDFSample sample_material(const Dielectric& mat, Vector3f wo, RandomGenerator& rng)
+export BSDFSample sample_material(const Dielectric& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
 {
   // Index matched (eta = 1): no optical boundary, ray passes straight through. The interface is optically invisible
   bool index_matched = std::abs(mat.eta - IOR_air) < 1e-4f;
@@ -49,7 +49,7 @@ export BSDFSample sample_material(const Dielectric& mat, Vector3f wo, RandomGene
   return s;
 }
 
-export Color3f eval_material(const Dielectric& mat, Vector3f wo, Vector3f wi)
+export Color3f eval_material(const Dielectric& mat, Point2f st, Vector3f wo, Vector3f wi)
 {
   // Index-matched interface (eta = 1) -> return 0: there is no surface to scatter at.
   bool index_matched = std::abs(mat.eta - IOR_air) < 1e-4f;

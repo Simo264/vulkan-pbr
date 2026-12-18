@@ -12,9 +12,16 @@ export struct Diffuse
 {
   Color3f albedo{0.9f}; // reflactance
   Texture2D tex_albedo;
+
+  Color3f get_albedo(Point2f st) const
+  {
+    if (!tex_albedo.is_valid())
+      return albedo;
+    return tex_albedo.evaluate(st.x, st.y);
+  }
 };
 
-export BSDFSample sample_material(const Diffuse& mat, Vector3f wo, RandomGenerator& rng)
+export BSDFSample sample_material(const Diffuse& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
 {
   Vector3f wi = sample_cosine_hemisphere(rng);
   if (!same_hemisphere(wo, wi))
@@ -24,9 +31,11 @@ export BSDFSample sample_material(const Diffuse& mat, Vector3f wo, RandomGenerat
   if (cos_i <= 0.f)
     return BSDFSample{};
 
+  Color3f albedo = mat.get_albedo(st);
+  
   BSDFSample s{
     .wi      = wi,
-    .f       = Color3f{mat.albedo / PI},
+    .f       = Color3f{albedo / PI},
     .pdf     = cos_i / PI,
     .cos_i   = cos_i,
     .valid   = true,
@@ -35,7 +44,7 @@ export BSDFSample sample_material(const Diffuse& mat, Vector3f wo, RandomGenerat
   return s;
 }
 
-export Color3f eval_material(const Diffuse& mat, Vector3f wo, Vector3f wi)
+export Color3f eval_material(const Diffuse& mat, Point2f st, Vector3f wo, Vector3f wi)
 {
   if (!same_hemisphere(wo, wi))
     return Color3f{0.f};
@@ -45,7 +54,8 @@ export Color3f eval_material(const Diffuse& mat, Vector3f wo, Vector3f wi)
   //   ensures energy conservation: the integral of f * cos over the hemisphere
   //   equals albedo.
   //   Reflection only: if wo and wi lie in opposite hemispheres, return 0.
-  return mat.albedo / PI; // This is the BRDF function for Diffuse material
+  Color3f albedo = mat.get_albedo(st);
+  return albedo / PI; // This is the BRDF function for Diffuse material
 }
 
 export f32 pdf_material(const Diffuse& mat, Vector3f wo, Vector3f wi)

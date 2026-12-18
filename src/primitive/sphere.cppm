@@ -1,8 +1,6 @@
 export module primitive:sphere;
 
-import :primitive_sample;
-import :surface;
-import :hit_record;
+import :data;
 
 import core;
 import sampling;
@@ -11,15 +9,22 @@ import std;
 export struct Sphere
 {
   explicit Sphere() = default;
-  explicit Sphere(Point3f center, f32 radius, Material mat = Material{}, Color3f Le = Color3f{0.f}, bool two_sided = false) :
+  explicit Sphere(Point3f center,
+                  f32 radius,
+                  Material mat = Material{},
+                  Transform texture_transform = Transform{},
+                  Color3f Le = Color3f{0.f},
+                  bool two_sided = false) :
     center{center},
     radius{radius},
+    texture_transform{texture_transform},
     surface{mat, Le, 4.f * PI * radius * radius, two_sided}
   {}
 
-  Point3f  center{0.f}; // the world position
-  f32      radius{1.f}; // sphere radius
-  Surface  surface{};   // material, area, Le
+  Point3f  center{0.f};           // the world position
+  f32      radius{1.f};           // sphere radius
+  Surface  surface{};             // material, area, Le
+  Transform texture_transform{};  // useful for sphere texture mapping
 };
 
 export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ray, f32 t_min, f32 t_max)
@@ -43,13 +48,27 @@ export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ra
       return std::nullopt;
   }
 
+  // the hit point on the surface
   Point3f p = ray(t);
+
+  // the surface normal vector
   Vector3f n = (p - sphere.center) / sphere.radius;
+
+  // spherical coordinates (theta, phi)
+  Vector3f d = normalize(p - sphere.center);
+  Vector3f dt = sphere.texture_transform(d); 
+  f32 theta = std::acos(std::clamp(dt.z, -1.f, 1.f));
+  f32 phi =  std::atan2(dt.y, dt.x);
+  // convert them in texture coordinate (s,t) in [0,1]
+  f32 tex_s = (phi + PI) / (2 * PI);
+  f32 tex_t = theta / PI;
+
   Color3f Le = sphere.surface.Le;
   HitRecord hit{
     .t = t,
     .p = p,
     .n = n,
+    .tex_coord = Point2f{ tex_s, tex_t },
     .mat = sphere.surface.mat,
     .Le = Le
   };

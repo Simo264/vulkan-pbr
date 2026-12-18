@@ -86,13 +86,9 @@ target_link_libraries(material_module PUBLIC core_module bsdf_module image_modul
 add_library(primitive_module)
 target_sources(primitive_module PUBLIC FILE_SET CXX_MODULES FILES
   src/primitive/primitive.cppm
-  src/primitive/primitive_sample.cppm
-  src/primitive/hit_record.cppm
-  src/primitive/surface.cppm
+  src/primitive/data.cppm
   src/primitive/disk.cppm
   src/primitive/sphere.cppm
-  #src/primitive/plane.cppm
-  #src/primitive/cube.cppm
 )
 target_link_libraries(primitive_module PUBLIC
   core_module
@@ -130,33 +126,22 @@ target_link_libraries(scene_module PUBLIC
 )
 
 # -------------------------------
-#       Integrator module
-# -------------------------------
-add_library(integrator_module)
-target_sources(integrator_module PUBLIC FILE_SET CXX_MODULES FILES
-  src/integrator/integrator.cppm
-  src/integrator/mis.cppm
-)
-target_link_libraries(integrator_module PUBLIC
-  core_module
-  scene_module
-  primitive_module
-  lightsource_module
-  bsdf_module
-)
-
-
-# -------------------------------
 #       Render module
 # -------------------------------
 add_library(render_module)
-target_sources(render_module PUBLIC FILE_SET CXX_MODULES FILES src/render/render.cppm)
+target_sources(render_module PUBLIC FILE_SET CXX_MODULES FILES
+  src/render/render.cppm
+  src/render/data.cppm
+  src/render/integrator.cppm
+)
 target_link_libraries(render_module PUBLIC
   core_module
   camera_module
   scene_module
-  integrator_module
+  primitive_module
   image_module
+  lightsource_module
+  bsdf_module
 )
 
 # -------------------------------

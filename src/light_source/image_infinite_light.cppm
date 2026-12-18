@@ -18,10 +18,10 @@ Point2f equalarea_sphere_to_square(Vector3f d);
 export class ImageInfiniteLight
 {
 public:
-  ImageInfiniteLight(const ImageLDR& radiance_map, f32 radius = 100.f, f32 exposure = 1.f, Transform render_from_light = Transform{})
+  ImageInfiniteLight(const ImageLDR& radiance_map, f32 radius = 100.f, f32 intensity = 1.f, Transform render_from_light = Transform{})
   {
     this->r = radius;
-    this->exposure = exposure;
+    this->intensity = intensity;
     this->render_from_light = render_from_light;
     this->radiance_map = &radiance_map;
 
@@ -68,13 +68,13 @@ public:
     i32 y = std::clamp(static_cast<i32>(uv.y * height), 0, height - 1);
     i32 idx = (y * width + x) * channels;
     Color3f Le = Color3f{ pixels[idx+0], pixels[idx+1], pixels[idx+2]};
-    return Le * exposure;
+    return Le * intensity;
   }
 
   const ImageLDR* radiance_map;    // HDR image that represents the distribution of incident radiance in a real-world environment
   Transform render_from_light{};   // The transform is a rotation that orients the environment map.
   f32 r{0.f};                      // radius of the sphere that surrounds the scene, used to compute the distance to the light source
-  f32 exposure{1.f};               // exposure / intensity
+  f32 intensity{1.f};
 
   PiecewiseConstant2D full_distr;         // the full image distribution
   PiecewiseConstant2D compensated_distr;  // the compensated distribution
