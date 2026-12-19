@@ -19,7 +19,12 @@ import std;
 // - p(u|v)   is the conditional distribution: given that row v was chosen, how likely each column within that row is.
 export struct PiecewiseConstant2D
 {
-  PiecewiseConstant2D() = default;
+  PiecewiseConstant2D() : min{},
+                          max{},
+                          nu{},
+                          nv{},
+                          p_conditional{},
+                          p_marginal{} {}
 
   PiecewiseConstant2D(std::span<const f32> f, int nu, int nv, Point2f min = Point2f{0.f, 0.f}, Point2f max = Point2f{1.f, 1.f})
   {
@@ -102,8 +107,8 @@ export struct PiecewiseConstant2D
 
   f32 integral() const { return p_marginal.integral(); }
 
-  Point2f min{0.f, 0.f}, max{0.f, 0.f}; // domain
-  i32 nu{0}, nv{0};
+  Point2f min, max; // domain
+  i32 nu, nv;
   std::vector<PiecewiseConstant1D> p_conditional; // p(u|v) conditional distribution
   PiecewiseConstant1D p_marginal;                 // p(v) the marginal distribution
 };

@@ -72,20 +72,24 @@ cmake --build --preset clang-debug
 ## Roadmap
 
 **Geometry and performance**
+
 - [ ] Triangle meshes
 - [ ] BVH
 - [ ] Rendering on GPU with Vulkan (book chapter 15)
 
 **Materials and texturing**
-- [ ] Texture Sampling and Antialiasing
+
+- [ ] Texture Filtering and Antialiasing
 - [ ] Normal maps
 - [ ] Bump maps
 - [ ] Mix material
 
 **Lights and sampling**
+
 - [ ] Light sampling, multiple lights (section 12.6)
 
 **Light transport**
+
 - [ ] Surface reflection integrators (chapter 13)
 - [ ] Volume scattering (chapter 11)
 - [ ] Volume rendering (chapter 14)

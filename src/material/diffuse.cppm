@@ -10,8 +10,9 @@ import std;
 // It is a reasonable approximation to many real-world surfaces such as paper or matte paint.
 export struct Diffuse
 {
-  Color3f albedo{0.9f}; // reflactance
-  Texture2D tex_albedo;
+  Diffuse(Color3f albedo = Color3f{1.0f}, Texture2D tex_albedo = Texture2D{}) :
+    albedo{albedo},
+    tex_albedo{tex_albedo} {}
 
   Color3f get_albedo(Point2f st) const
   {
@@ -19,6 +20,11 @@ export struct Diffuse
       return albedo;
     return tex_albedo.evaluate(st.x, st.y);
   }
+
+  Color3f albedo; // reflactance
+  Texture2D tex_albedo;
+
+
 };
 
 export BSDFSample sample_material(const Diffuse& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
@@ -32,7 +38,7 @@ export BSDFSample sample_material(const Diffuse& mat, Point2f st, Vector3f wo, R
     return BSDFSample{};
 
   Color3f albedo = mat.get_albedo(st);
-  
+
   BSDFSample s{
     .wi      = wi,
     .f       = Color3f{albedo / PI},

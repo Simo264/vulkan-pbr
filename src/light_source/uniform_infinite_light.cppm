@@ -20,9 +20,9 @@ export struct UniformInfiniteLight
     power{4 * PI*PI * r*r * Le} // 4 * pi^2 * scene_radius^2 * Lemit
   {}
 
-  Color3f Le{};       // constant emitted radiance
-  Color3f power{};    // total emitted flux
-  f32 r{};            // the radius of a bounding sphere enclosing the entire scene
+  Color3f Le;       // constant emitted radiance
+  Color3f power;    // total emitted flux
+  f32 r;            // the radius of a bounding sphere enclosing the entire scene
 };
 
 export Color3f L(const UniformInfiniteLight& light, Point3f, Vector3f, Vector3f)

@@ -12,10 +12,16 @@ BSDFSample sample_rough(const Conductor& mat, Vector3f wo, TrowbridgeReitzDistri
 // The Conductor class includes metals and metal alloys, but also semi-metals like graphite
 export struct Conductor
 {
-  Color3f eta{ 1.f };     // material's IOR per channel (r g b)
-  Color3f k  { 0.f };     // absorption coefficient per channel (r g b)
-  f32 alpha_x{ 1e-4 };    // roughness: 0 -> smooth
-  f32 alpha_y{ 1e-4 };    // if (alpha_y = alpha_x) -> isotropic
+  Conductor(Color3f eta = Color3f{1.f}, Color3f k = Color3f{0.f}, f32 alpha_x = 1e-4f, f32 alpha_y = 1e-4f) :
+    eta{eta},
+    k{k},
+    alpha_x{alpha_x},
+    alpha_y{alpha_y} {}
+
+  Color3f eta; // material's IOR per channel (r g b)
+  Color3f k;   // absorption coefficient per channel (r g b)
+  f32 alpha_x; // roughness: 0 -> smooth
+  f32 alpha_y; // if (alpha_y = alpha_x) -> isotropic
 };
 
 export BSDFSample sample_material(const Conductor& mat, Point2f st, Vector3f wo, RandomGenerator& rng)

@@ -8,30 +8,26 @@ import std;
 
 export struct Sphere
 {
-  explicit Sphere() = default;
-  explicit Sphere(Point3f center,
-                  f32 radius,
-                  Material mat = Material{},
-                  Transform texture_transform = Transform{},
-                  Color3f Le = Color3f{0.f},
-                  bool two_sided = false) :
+  Sphere(Point3f center = Point3f{0.f},
+         f32 r = 1.f,
+         Surface surface = Surface{},
+         Transform tex_transform = Transform{}) :
     center{center},
-    radius{radius},
-    texture_transform{texture_transform},
-    surface{mat, Le, 4.f * PI * radius * radius, two_sided}
-  {}
+    r{r},
+    surface{surface},
+    tex_transform{tex_transform} {}
 
-  Point3f  center{0.f};           // the world position
-  f32      radius{1.f};           // sphere radius
-  Surface  surface{};             // material, area, Le
-  Transform texture_transform{};  // useful for sphere texture mapping
+  Point3f   center;         // the world position
+  f32       r;              // radius
+  Surface   surface;        // material, area, Le
+  Transform tex_transform;  // useful for texture mapping
 };
 
 export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ray, f32 t_min, f32 t_max)
 {
   Vector3f oc = ray.o - sphere.center;
   f32 b = dot(oc, ray.d);
-  f32 c = dot(oc, oc) - sphere.radius * sphere.radius;
+  f32 c = dot(oc, oc) - sphere.r * sphere.r;
   f32 disc = b * b - c;
 
   if (disc < 0.f)
@@ -52,11 +48,11 @@ export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ra
   Point3f p = ray(t);
 
   // the surface normal vector
-  Vector3f n = (p - sphere.center) / sphere.radius;
+  Vector3f n = (p - sphere.center) / sphere.r;
 
   // spherical coordinates (theta, phi)
   Vector3f d = normalize(p - sphere.center);
-  Vector3f dt = sphere.texture_transform(d); 
+  Vector3f dt = sphere.tex_transform(d);
   f32 theta = std::acos(std::clamp(dt.z, -1.f, 1.f));
   f32 phi =  std::atan2(dt.y, dt.x);
   // convert them in texture coordinate (s,t) in [0,1]
@@ -78,7 +74,7 @@ export std::optional<HitRecord> intersect_primitive(const Sphere& sphere, Ray ra
 export PrimitiveSample sample_surface_area(const Sphere& sphere, RandomGenerator& rng)
 {
   Vector3f n = sample_uniform_sphere(rng);
-  Point3f p = sphere.center + sphere.radius * n;
+  Point3f p = sphere.center + sphere.r * n;
   f32 pdf_area = 1.f / sphere.surface.area;
 
   PrimitiveSample sample{

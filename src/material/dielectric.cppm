@@ -14,9 +14,15 @@ BSDFSample sample_rough(Vector3f wo, f32 eta_i, f32 eta_t, f32 eta_rel, Trowbrid
 // including glass, water, mineral oil, and air.
 export struct Dielectric
 {
-  f32 eta{ 1.5f };       // The material's IOR (e.g. glass = 1.5)
-  f32 alpha_x{ 1e-4 };   // roughness: 0 -> smooth (delta)
-  f32 alpha_y{ 1e-4 };   // if (alpha_y = alpha_x) -> isotropic
+  Dielectric(f32 eta = 1.5f, f32 alpha_x = 1e-4f, f32 alpha_y = 1e-4f) :
+    eta{eta},
+    alpha_x{alpha_x},
+    alpha_y{alpha_y} {}
+
+  f32 eta;      // The material's IOR (e.g. glass = 1.5)
+  //if (alpha_y = alpha_x) -> isotropic
+  f32 alpha_x;  // roughness: 0 -> smooth (delta)
+  f32 alpha_y;  // roughness: 0 -> smooth (delta)
 };
 
 export BSDFSample sample_material(const Dielectric& mat, Point2f st, Vector3f wo, RandomGenerator& rng)

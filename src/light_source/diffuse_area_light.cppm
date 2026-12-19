@@ -15,7 +15,7 @@ import sampling;
 // This is why it is called diffuse: it behaves like a Lambertian emitter.
 export struct DiffuseAreaLight
 {
-  DiffuseAreaLight(Primitive shape) : shape{shape} {}
+  DiffuseAreaLight(Primitive shape = Sphere{}) : shape{shape} {}
 
   f32 get_area() const { return std::visit([](const auto& primitive) { return primitive.surface.area; }, shape); }
 

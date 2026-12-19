@@ -17,8 +17,11 @@ import std;
 //    P(x) = integral_0^x p(t) d t
 export struct PiecewiseConstant1D
 {
-  PiecewiseConstant1D() = default;
-
+  PiecewiseConstant1D() : func{},
+                          cdf{},
+                          min{},
+                          max{},
+                          func_int{} {}
   PiecewiseConstant1D(std::span<const f32> f, f32 min=0.f, f32 max=1.f)
   {
     if(f.empty())
@@ -136,8 +139,8 @@ export struct PiecewiseConstant1D
 
   f32 integral() const { return func_int; }
 
-  std::vector<f32> func{};  // n values, the constant per interval
-  std::vector<f32> cdf{};  // n+1 values, the cumulative distribution function
-  f32 min{0.f}, max{0.f};   // domain; for ImageInfiniteLight: (0, 1)
-  f32 func_int{0.f};        // integral of f on [min, max] = sum(func) * (max - min) / n
+  std::vector<f32> func;  // n values, the constant per interval
+  std::vector<f32> cdf;   // n+1 values, the cumulative distribution function
+  f32 min, max;           // domain; for ImageInfiniteLight: (0, 1)
+  f32 func_int;           // integral of f on [min, max] = sum(func) * (max - min) / n
 };

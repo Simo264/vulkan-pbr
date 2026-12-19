@@ -87,6 +87,7 @@ add_library(primitive_module)
 target_sources(primitive_module PUBLIC FILE_SET CXX_MODULES FILES
   src/primitive/primitive.cppm
   src/primitive/data.cppm
+  src/primitive/quad.cppm
   src/primitive/disk.cppm
   src/primitive/sphere.cppm
 )

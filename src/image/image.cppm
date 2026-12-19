@@ -28,7 +28,7 @@ struct ImageHDR{};
 
 export struct Texture2D
 {
-  const ImageLDR* image;
+  const ImageLDR *image;
 
   Color3f evaluate(f32 s, f32 t) const
   {

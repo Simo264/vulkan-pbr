@@ -7,8 +7,12 @@ import std;
 
 export struct PointLight
 {
-  Point3f position{0.f};  // position of the point light in world space
-  f32 intensity{0.f};     // intensity of the point light (in units of radiance)
+  PointLight(Point3f position = Point3f{0.f}, f32 intensity = 1.f) :
+    position{position},
+    intensity{intensity} {}
+
+  Point3f position; // world position
+  f32 intensity;    // in units of radiance
 };
 
 export Color3f L(const PointLight&, Point3f, Vector3f, Vector3f)

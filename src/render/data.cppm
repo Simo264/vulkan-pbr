@@ -19,5 +19,5 @@ export struct RenderSettings
   i32 max_depth         {8};
   i32 tile_size         {32};
   i32 num_threads       {1};
-  f32 exposure          {1.0f};  // linear multiplier before tone mapping
+  // f32 exposure          {1.0f};  // linear multiplier before tone mapping
 };
