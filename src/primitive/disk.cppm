@@ -17,7 +17,10 @@ export struct Disk
     n{n},
     r{r},
     surface{surface},
-    tex_transform{tex_transform} { std::println("TODO: texture mapping for the Disk."); }
+    tex_transform{tex_transform}
+  {
+    this->surface.area = PI*r*r;
+  }
 
   Point3f  center;          // the world position
   Vector3f n;               // the surface normal
@@ -47,13 +50,24 @@ export std::optional<HitRecord> intersect_primitive(const Disk& disk, Ray ray, f
     Le = Color3f{0.f}; // no emission from the back face
 
   Vector3f n = (denom < 0.f) ? disk.n : -disk.n;
+
+  // texture mapping
+  // TangentFrame frame{ disk.n };
+  // Vector3f local = frame.to_local(d);
+  // f32 du = local.x;
+  // f32 dv = local.y;
+  // f32 theta = std::atan2(dv, du);          // in [-PI, PI]
+  // f32 s = (theta + PI) / (2.f * PI);       // [0, 1]
+  // f32 t_coord = std::sqrt(du * du + dv * dv) / disk.r;  // [0, 1]
+
+  std::println("TODO: texture mapping for the Disk.");
   HitRecord hit{
-    .t=t,
-    .p=p,
-    .n=n,
-    .tex_coord=Point2f{0.f, 0.f},
-    .mat=disk.surface.mat,
-    .Le=Le
+    .t = t,
+    .p = p,
+    .n = n,
+    .tex_coord = Point2f{0.f, 0.f}, // Point2f{ s, t_coord },
+    .mat = disk.surface.mat,
+    .Le = Le
   };
   return hit;
 }

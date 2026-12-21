@@ -32,7 +32,12 @@ target_sources(core_module PUBLIC FILE_SET CXX_MODULES FILES
 #       Image module (LDR/HDR + stb I/O)
 # -------------------------------
 add_library(image_module)
-target_sources(image_module PUBLIC FILE_SET CXX_MODULES FILES src/image/image.cppm)
+target_sources(image_module PUBLIC FILE_SET CXX_MODULES FILES
+  src/image/image.cppm
+  src/image/image_data.cppm
+  src/image/image_io.cppm
+  src/image/texture.cppm
+)
 target_link_libraries(image_module PUBLIC core_module)
 target_include_directories(image_module PRIVATE external/stb)
 
@@ -87,6 +92,7 @@ add_library(primitive_module)
 target_sources(primitive_module PUBLIC FILE_SET CXX_MODULES FILES
   src/primitive/primitive.cppm
   src/primitive/data.cppm
+  src/primitive/plane.cppm
   src/primitive/quad.cppm
   src/primitive/disk.cppm
   src/primitive/sphere.cppm
@@ -132,7 +138,8 @@ target_link_libraries(scene_module PUBLIC
 add_library(render_module)
 target_sources(render_module PUBLIC FILE_SET CXX_MODULES FILES
   src/render/render.cppm
-  src/render/data.cppm
+  src/render/settings.cppm
+  src/render/mis.cppm
   src/render/integrator.cppm
 )
 target_link_libraries(render_module PUBLIC

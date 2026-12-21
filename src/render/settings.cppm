@@ -1,15 +1,6 @@
-export module render:data;
+export module render:settings;
 
 import core;
-
-// When you generate a BSDF sample, you need to preserve information about the previous vertex.
-export struct PreviousVertex
-{
-  Point3f position{0.f};
-  f32 bsdf_pdf{0.f};
-  bool is_specular{false};
-  bool valid{false};
-};
 
 export struct RenderSettings
 {

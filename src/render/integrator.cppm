@@ -1,5 +1,6 @@
 export module render:integrator;
-import :data;
+import :settings;
+import :mis;
 
 import core;
 import scene;
@@ -8,11 +9,18 @@ import light_source;
 import bsdf;
 import std;
 
-// private declarations
+// private
 Color3f sky_color(Vector3f d);
 Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo);
-f32 balance_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b);
-f32 power_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b);
+
+struct PreviousVertex // When you generate a BSDF sample, you need to preserve information about the previous vertex.
+{
+  Point3f position{0.f};
+  f32 bsdf_pdf{0.f};
+  bool is_specular{false};
+  bool valid{false};
+};
+
 
 // ===================================
 // ===== Monte Carlo Integration =====
@@ -91,10 +99,6 @@ f32 power_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b);
 //    p_L(x_L)/(p_L(x_L)+p_B(x_L)) + p_B(x_B)/(p_L(x_B)+p_B(x_B)) = 1
 //
 // Notice that both weights are evaluated at the same direction.
-
-
-
-
 export Color3f compute_shading(const Ray& r,
                                const Scene& scene,
                                RandomGenerator& rng,
@@ -246,33 +250,4 @@ Color3f direct_illumination(const Scene& scene, const LightSample& ls, const Hit
     w_L = balance_heuristic(1, p_L, 1, p_B);
   }
   return (w_L * bsdf * cos_i * Li) / p_L;
-}
-
-f32 balance_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b)
-{
-  // The balance heuristic is a common and robust choice of MIS weights:
-  //    w_i (x) = (n_i p_i (x))/(sum_j n_j p_j (x))
-  //
-  // For example, with two strategies, this become:
-  //    w_a (x) = (n_a p_a(x))/(n_a p_a(x) + n_b p_b(x))
-  //    w_b (x) = (n_b p_b(x))/(n_a p_a(x) + n_b p_b(x))
-  f32 a = n_a * pdf_a;
-  f32 b = n_b * pdf_b;
-  f32 sum = a + b;
-  if(sum == 0.f)
-    return 0.f;
-
-  return a / sum;
-}
-f32 power_heuristic(i32 n_a, f32 pdf_a, i32 n_b, f32 pdf_b)
-{
-  // An even more effective solution is the Power Heuristic approach (PBRT uses beta=2)
-  //    w_i (x) = ((n_i p_i (x))^2)/(sum_j (n_j p_j (x))^2)
-  f32 a = n_a * pdf_a;
-  f32 b = n_b * pdf_b;
-  f32 sum = a*a + b*b;
-  if(sum == 0.f)
-    return 0.f;
-
-  return (a*a) / sum;
 }

@@ -5,12 +5,12 @@ import material;
 
 export struct HitRecord
 {
-  f32      t{0.f};            // ray intersection: r = o + td
-  Point3f  p{0.f};            // the surface point
-  Vector3f n{0.f, 0.f, 1.f};  // the surface normal; flipped to face the ray (shading normal)
-  Point2f  tex_coord{0.f};
+  f32      t{};               // ray intersection: r = o + td
+  Point3f  p{};               // the surface point
+  Vector3f n{0.f, 1.f, 0.f};  // the surface normal; flipped to face the ray (shading normal)
+  Point2f  tex_coord{};
   Material mat{};
-  Color3f  Le{0.f};            // emitted radiance (independent of material)
+  Color3f  Le{};              // emitted radiance (independent of material)
 };
 
 export struct PrimitiveSample
@@ -23,8 +23,8 @@ export struct PrimitiveSample
 export struct Surface
 {
   Material mat{};           // the surface material
-  Color3f  Le{0.f};         // emitted radiance (independent of material)
-  f32      area{0.f};
+  Color3f  Le{};            // emitted radiance (independent of material)
+  f32      area{};
   bool     two_sided{true}; // false -> emits only on the +normal side; true -> emits on both sides
 
   bool is_emitter() const { return Le != Color3f{0.f}; }

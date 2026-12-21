@@ -112,6 +112,6 @@ cmake --build --preset clang-debug
 **Environment map and diffuse area light (disk)**
 ![environment_map](figures/environment_map.png)
 
-**Spherical Texture Mapping**
-![environment_map](figures/spherical_texture_mapping.png)
+**Texture Mapping**
+![environment_map](figures/texture_mapping.png)
 </details>

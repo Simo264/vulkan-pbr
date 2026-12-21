@@ -1,6 +1,7 @@
 export module render;
-export import :data;
-export import :integrator;
+export import :settings;
+
+import :integrator;
 
 import core;
 import camera;
@@ -8,15 +9,55 @@ import scene;
 import image;
 import std;
 
-// private declarations
+// private
 void render_tile(i32 tile_idx, Camera& cam, const Scene& scene, const RenderSettings& settings, RandomGenerator& rng, i32 tiles_x);
-
+void start_rendering(Camera& cam, const Scene& scene, const RenderSettings& settings);
+ImageLDR film_to_image(const Camera& cam, const RenderSettings& settings);
+// public
+export ImageLDR render();
 
 // =================================
 // Public function implementations
 // =================================
 
-export void start_rendering(Camera& cam, const Scene& scene, const RenderSettings& settings)
+export ImageLDR render(Camera& cam, const Scene& scene, const RenderSettings& settings)
+{
+  start_rendering(cam, scene, settings);
+  ImageLDR output = film_to_image(cam, settings);
+  std::ranges::for_each(output.pixels, [](f32& value) { value = std::clamp(linear_to_srgb(value), 0.f, 1.f); });
+  return output;
+}
+
+// =================================
+// Private function implementations
+// =================================
+
+void render_tile(i32 tile_idx, Camera& cam, const Scene& scene, const RenderSettings& settings, RandomGenerator& rng, i32 tiles_x)
+{
+  auto tx = tile_idx % tiles_x;
+  auto ty = tile_idx / tiles_x;
+  auto x0 = tx * settings.tile_size;
+  auto y0 = ty * settings.tile_size;
+  auto x1 = std::min(x0 + settings.tile_size, settings.image_width);
+  auto y1 = std::min(y0 + settings.tile_size, settings.image_height);
+  for (auto j = y0; j < y1; ++j)
+  {
+    for (auto i = x0; i < x1; ++i)
+    {
+      Color3f c{0.f};
+      for (auto k = 0; k < settings.samples_per_pixel; ++k)
+      {
+        Ray r = cam.generate_ray(static_cast<f32>(i), static_cast<f32>(j), rng.uniform(), rng.uniform());
+        c += compute_shading(r, scene, rng, settings.max_depth);
+      }
+      c = c / static_cast<f32>(settings.samples_per_pixel);
+
+      cam.film.set_at(i, j, c);
+    }
+  }
+}
+
+void start_rendering(Camera& cam, const Scene& scene, const RenderSettings& settings)
 {
   auto tiles_x = (settings.image_width  + settings.tile_size - 1) / settings.tile_size;
   auto tiles_y = (settings.image_height + settings.tile_size - 1) / settings.tile_size;
@@ -72,7 +113,7 @@ export void start_rendering(Camera& cam, const Scene& scene, const RenderSetting
   std::println("Rendered in {:.2f} s", total);
 }
 
-export ImageLDR render_to_image(const Camera& cam, const RenderSettings& settings)
+ImageLDR film_to_image(const Camera& cam, const RenderSettings& settings)
 {
   constexpr auto channels = 3;
   ImageLDR image;
@@ -92,33 +133,4 @@ export ImageLDR render_to_image(const Camera& cam, const RenderSettings& setting
     }
   }
   return image;
-}
-
-// =================================
-// Private function implementations
-// =================================
-
-void render_tile(i32 tile_idx, Camera& cam, const Scene& scene, const RenderSettings& settings, RandomGenerator& rng, i32 tiles_x)
-{
-  auto tx = tile_idx % tiles_x;
-  auto ty = tile_idx / tiles_x;
-  auto x0 = tx * settings.tile_size;
-  auto y0 = ty * settings.tile_size;
-  auto x1 = std::min(x0 + settings.tile_size, settings.image_width);
-  auto y1 = std::min(y0 + settings.tile_size, settings.image_height);
-  for (auto j = y0; j < y1; ++j)
-  {
-    for (auto i = x0; i < x1; ++i)
-    {
-      Color3f c{0.f};
-      for (auto k = 0; k < settings.samples_per_pixel; ++k)
-      {
-        Ray r = cam.generate_ray(static_cast<f32>(i), static_cast<f32>(j), rng.uniform(), rng.uniform());
-        c += compute_shading(r, scene, rng, settings.max_depth);
-      }
-      c = c / static_cast<f32>(settings.samples_per_pixel);
-
-      cam.film.set_at(i, j, c);
-    }
-  }
 }

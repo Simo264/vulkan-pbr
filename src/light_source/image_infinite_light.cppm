@@ -1,5 +1,3 @@
-module;
-#include <stdexcept>
 export module light_source:image_infinite_light;
 import :light_sample;
 
