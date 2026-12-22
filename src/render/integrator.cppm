@@ -10,16 +10,15 @@ import bsdf;
 import std;
 
 // private
-Color3f sky_color(Vector3f d);
-Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo);
-
 struct PreviousVertex // When you generate a BSDF sample, you need to preserve information about the previous vertex.
 {
-  Point3f position{0.f};
-  f32 bsdf_pdf{0.f};
+  Point3f position{};
+  f32 bsdf_pdf{};
   bool is_specular{false};
   bool valid{false};
 };
+
+Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo);
 
 
 // ===================================
@@ -120,8 +119,7 @@ export Color3f compute_shading(const Ray& r,
 
     const auto& env = scene.get_env_light();
     if (!env)
-      //return Color3f{0.f};
-      return sky_color(r.d); // This operation is deterministic
+      return Color3f{0.f};
 
     // radiance lookup. This operation is deterministic
     Color3f Le = std::visit([&](const auto& l) { return L(l, r.o, Vector3f{0,0,1}, r.d); }, *env);
@@ -155,7 +153,6 @@ export Color3f compute_shading(const Ray& r,
       L_emission = w_B * hit->Le;
     }
   }
-
   // if the ray hits an emitter, we can return its emitted radiance immediately.
   if (hit_emitter)
     return L_emission;
@@ -171,7 +168,7 @@ export Color3f compute_shading(const Ray& r,
   //
   // The ray either hit the area light (use p_L) or escaped (use p_E). It cannot be both.
 
-  Color3f L_direct{0.f};  // L_direct = L_arealight + L_env
+  Color3f L_direct{0.f};
 
   // Direct illumination: Sample area light w_L
   if(const auto& light_source = scene.get_light_source())
@@ -221,12 +218,6 @@ export Color3f compute_shading(const Ray& r,
   return L_total;
 }
 
-
-Color3f sky_color(Vector3f d)
-{
-  f32 t = 0.5f * (d.y + 1.f);
-  return lerp(Color3f{1.f, 1.f, 1.f}, Color3f{0.5f, 0.7f, 1.f}, t);
-};
 Color3f direct_illumination(const Scene& scene, const LightSample& ls, const HitRecord& hit, const TangentFrame& frame, const Vector3f& wo)
 {
   if (ls.pdf == 0.f || ls.L == Color3f{0.f})

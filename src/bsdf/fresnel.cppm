@@ -44,9 +44,7 @@ export f32 fresnel_dielectric(f32 cos_theta_i, f32 eta_t, f32 eta_i)
     return 1.f;  // Total Internal Reflection
   f32 cos_t = std::sqrt(1.f - sin2_t);
 
-  f32 r_par  = (eta_t * cos_theta_i - eta_i * cos_t)
-              / (eta_t * cos_theta_i + eta_i * cos_t);
-  f32 r_perp = (eta_i * cos_theta_i - eta_t * cos_t)
-              / (eta_i * cos_theta_i + eta_t * cos_t);
+  f32 r_par  = (eta_t * cos_theta_i - eta_i * cos_t) / (eta_t * cos_theta_i + eta_i * cos_t);
+  f32 r_perp = (eta_i * cos_theta_i - eta_t * cos_t) / (eta_i * cos_theta_i + eta_t * cos_t);
   return 0.5f * (r_par * r_par + r_perp * r_perp);
 }

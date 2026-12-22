@@ -48,10 +48,10 @@ void render_tile(i32 tile_idx, Camera& cam, const Scene& scene, const RenderSett
       for (auto k = 0; k < settings.samples_per_pixel; ++k)
       {
         Ray r = cam.generate_ray(static_cast<f32>(i), static_cast<f32>(j), rng.uniform(), rng.uniform());
-        c += compute_shading(r, scene, rng, settings.max_depth);
+        Color3f shading_color = compute_shading(r, scene, rng, settings.max_depth);
+        c += shading_color;
       }
-      c = c / static_cast<f32>(settings.samples_per_pixel);
-
+      c /= static_cast<f32>(settings.samples_per_pixel);
       cam.film.set_at(i, j, c);
     }
   }

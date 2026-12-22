@@ -4,7 +4,7 @@ import core;
 import bsdf;
 import std;
 
-constexpr auto IOR_air = 1.0f;
+constexpr f32 IOR_air = 1.0f;
 
 BSDFSample sample_index_matched(Vector3f wo);
 BSDFSample sample_smooth(Vector3f wo, f32 eta_i, f32 eta_t, f32 eta_rel, RandomGenerator& rng);
@@ -12,6 +12,25 @@ BSDFSample sample_rough(Vector3f wo, f32 eta_i, f32 eta_t, f32 eta_rel, Trowbrid
 
 // The Dielectric class includes any substance (whether gaseous, liquid, or solid) that acts as an electric insulator,
 // including glass, water, mineral oil, and air.
+//
+// Common IOR values:
+//
+// - Air	              eta=1.000
+// - Ice	              eta=1.31
+// - Water	            eta=1.33
+// - Fused quartz       eta=1.46
+// - Borosilicate glass eta=1.47
+// - Crown glass	      eta=1.52
+// - Flint glass	      eta=1.65
+// - Diamond	          eta=2.42
+//
+// For GGX roughness, typical values :
+//
+// - perfect mirror           alpha=1e-4
+// - polished chrome-like     alpha=0.05:
+// - brushed stainless steel  alpha=0.15:
+// - satin finish             alpha=0.35
+// - fully diffuse / rough    alpha=1.0
 export struct Dielectric
 {
   Dielectric(f32 eta = 1.5f, f32 alpha_x = 1e-4f, f32 alpha_y = 1e-4f) :
@@ -19,10 +38,10 @@ export struct Dielectric
     alpha_x{alpha_x},
     alpha_y{alpha_y} {}
 
-  f32 eta;      // The material's IOR (e.g. glass = 1.5)
+  f32 eta;      // Index of refraction (IOR) of the dielectric medium (e.g. glass = 1.5)
   //if (alpha_y = alpha_x) -> isotropic
-  f32 alpha_x;  // roughness: 0 -> smooth (delta)
-  f32 alpha_y;  // roughness: 0 -> smooth (delta)
+  f32 alpha_x;  // Roughness along x: if 0 is perfectly smooth (delta)
+  f32 alpha_y;  // Roughness along y; alpha_y == alpha_x -> isotropic
 };
 
 export BSDFSample sample_material(const Dielectric& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
@@ -170,7 +189,7 @@ export f32 pdf_material(const Dielectric& mat, Vector3f wo, Vector3f wi)
 
   // Transmission
 
-  Vector3f wm_num = wo - eta_rel * wi;
+  Vector3f wm_num = wo + eta_rel * wi;
   f32 len_sq = dot(wm_num, wm_num);
   if (len_sq < 1e-12f)
     return 0.f;
@@ -219,7 +238,7 @@ BSDFSample sample_index_matched(Vector3f wo)
     .pdf     = 1.f,
     .cos_i   = cos_i,
     .valid   = true,
-    .is_specular = false
+    .is_specular = true
   };
   return s;
 }

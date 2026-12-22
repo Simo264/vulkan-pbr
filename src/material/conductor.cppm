@@ -9,7 +9,14 @@ export struct Conductor;
 BSDFSample sample_smooth(const Conductor& mat, Vector3f wo);
 BSDFSample sample_rough(const Conductor& mat, Vector3f wo, TrowbridgeReitzDistribution distrib, RandomGenerator& rng);
 
-// The Conductor class includes metals and metal alloys, but also semi-metals like graphite
+// The Conductor class includes metals and metal alloys, but also semi-metals like graphite.
+// Below are approximate visible-range values:
+// - Gold   	  eta=0.47	k=2.83
+// - Silver   	eta=0.20	k=3.44
+// - Copper   	eta=0.62	k=2.57
+// - Aluminum   eta=1.44	k=5.23
+// - Nickel     eta=1.58	k=3.42
+// - Platinum   eta=2.63	k=3.54
 export struct Conductor
 {
   Conductor(Color3f eta = Color3f{1.f}, Color3f k = Color3f{0.f}, f32 alpha_x = 1e-4f, f32 alpha_y = 1e-4f) :
@@ -18,10 +25,10 @@ export struct Conductor
     alpha_x{alpha_x},
     alpha_y{alpha_y} {}
 
-  Color3f eta; // material's IOR per channel (r g b)
-  Color3f k;   // absorption coefficient per channel (r g b)
-  f32 alpha_x; // roughness: 0 -> smooth
-  f32 alpha_y; // if (alpha_y = alpha_x) -> isotropic
+  Color3f eta; // Complex IOR real part (n), per RGB channel (n + ik)
+  Color3f k;   // Complex IOR imaginary part (extinction/absorption), per RGB channel
+  f32 alpha_x; // Roughness along x; if 0 is perfectly smooth (delta)
+  f32 alpha_y; // Roughness along y; alpha_y == alpha_x -> isotropic
 };
 
 export BSDFSample sample_material(const Conductor& mat, Point2f st, Vector3f wo, RandomGenerator& rng)
