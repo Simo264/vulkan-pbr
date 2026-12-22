@@ -20,6 +20,8 @@ export struct Disk
     tex_transform{tex_transform}
   {
     this->surface.area = PI*r*r;
+    if(surface.two_sided)
+      this->surface.area *= 2;
   }
 
   Point3f  center;          // the world position
@@ -60,7 +62,7 @@ export std::optional<HitRecord> intersect_primitive(const Disk& disk, Ray ray, f
   // f32 s = (theta + PI) / (2.f * PI);       // [0, 1]
   // f32 t_coord = std::sqrt(du * du + dv * dv) / disk.r;  // [0, 1]
 
-  std::println("TODO: texture mapping for the Disk.");
+  //std::println("TODO: texture mapping for the Disk.");
   HitRecord hit{
     .t = t,
     .p = p,

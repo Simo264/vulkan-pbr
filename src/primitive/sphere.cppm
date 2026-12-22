@@ -17,7 +17,7 @@ export struct Sphere
     surface{surface},
     tex_transform{tex_transform}
   {
-    this->surface.area = PI*r*r;
+    this->surface.area = 4*PI*r*r;
   }
 
   Point3f   center;         // the world position

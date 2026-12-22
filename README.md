@@ -103,15 +103,18 @@ cmake --build --preset clang-debug
 **Materials preview**
 ![materials_preview](figures/materials_preview.png)
 
-**Single diffuse area light (disk)**
-![disk_area_light](figures/disk_area_light.png)
+**Disk (Diffuse) Area Light**
+![disk_light](figures/disk_light.png)
 
-**Single diffuse area light (sphere)**
-![sphere_area_light](figures/sphere_area_light.png)
+**Spherical (Diffuse) Area Light**
+![spherical_light](figures/spherical_light.png)
 
-**Environment map and diffuse area light (disk)**
+**Quad (Diffuse) Area Light**
+![quad_light](figures/quad_light.png)
+
+**Environment Map**
 ![environment_map](figures/environment_map.png)
 
-**Texture Mapping**
-![environment_map](figures/texture_mapping.png)
+**Environment Map + Area Light**
+![environment_area_light](figures/environment_area_light.png)
 </details>

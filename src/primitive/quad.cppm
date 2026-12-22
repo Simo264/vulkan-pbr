@@ -79,5 +79,20 @@ export std::optional<HitRecord> intersect_primitive(const Quad& quad, Ray ray, f
 
 export PrimitiveSample sample_surface_area(const Quad& quad, RandomGenerator& rng)
 {
-  return PrimitiveSample{};
+  // uniform samplin
+  f32 u = (rng.uniform() - 0.5f) * quad.width;
+  f32 v = (rng.uniform() - 0.5f) * quad.height;
+
+  TangentFrame frame{ quad.n };
+  Point3f p_e = quad.p + frame.to_world({u, v, 0.f});
+  Vector3f n_e = quad.n;
+
+  f32 pdf_area = 1.f / quad.surface.area;
+
+  PrimitiveSample ps{
+    .p = p_e,
+    .n = n_e,
+    .pdf_area = pdf_area
+  };
+  return ps;
 }

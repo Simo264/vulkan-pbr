@@ -120,6 +120,7 @@ export Color3f compute_shading(const Ray& r,
 
     const auto& env = scene.get_env_light();
     if (!env)
+      //return Color3f{0.f};
       return sky_color(r.d); // This operation is deterministic
 
     // radiance lookup. This operation is deterministic
