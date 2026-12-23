@@ -148,8 +148,8 @@ i32 main()
   RenderSettings settings{
     .image_width       = 900,
     .image_height      = 720,
-    .samples_per_pixel = 32,
-    .max_depth         = 8,
+    .samples_per_pixel = 16,
+    .max_depth         = 6,
     .tile_size         = 32,
     .num_threads       = 10,
     //.exposure          = 1.0f
