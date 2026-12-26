@@ -79,11 +79,16 @@ target_link_libraries(bsdf_module PUBLIC core_module sampling_module)
 add_library(material_module)
 target_sources(material_module PUBLIC FILE_SET CXX_MODULES FILES
   src/material/material.cppm
+  src/material/interface.cppm
   src/material/diffuse.cppm
   src/material/conductor.cppm
   src/material/dielectric.cppm
 )
-target_link_libraries(material_module PUBLIC core_module bsdf_module image_module)
+target_link_libraries(material_module PUBLIC
+  core_module
+  bsdf_module
+  image_module
+)
 
 # -------------------------------
 #       Primitives module
@@ -91,6 +96,7 @@ target_link_libraries(material_module PUBLIC core_module bsdf_module image_modul
 add_library(primitive_module)
 target_sources(primitive_module PUBLIC FILE_SET CXX_MODULES FILES
   src/primitive/primitive.cppm
+  src/primitive/interface.cppm
   src/primitive/data.cppm
   src/primitive/plane.cppm
   src/primitive/quad.cppm
@@ -106,16 +112,18 @@ target_link_libraries(primitive_module PUBLIC
 # -------------------------------
 #       Light_Source module
 # -------------------------------
-add_library(lightsource_module)
-target_sources(lightsource_module PUBLIC FILE_SET CXX_MODULES FILES
-  src/light_source/light_source.cppm
-  src/light_source/light_sample.cppm
+add_library(light_module)
+target_sources(light_module PUBLIC FILE_SET CXX_MODULES FILES
+  src/light_source/light.cppm
+  src/light_source/interface.cppm
+  src/light_source/sample.cppm
+
   src/light_source/point_light.cppm
   src/light_source/diffuse_area_light.cppm
   src/light_source/uniform_infinite_light.cppm
   src/light_source/image_infinite_light.cppm
 )
-target_link_libraries(lightsource_module PUBLIC
+target_link_libraries(light_module PUBLIC
   core_module
   primitive_module
   image_module
@@ -129,7 +137,7 @@ target_sources(scene_module PUBLIC FILE_SET CXX_MODULES FILES src/scene/scene.cp
 target_link_libraries(scene_module PUBLIC
   core_module
   primitive_module
-  lightsource_module
+  light_module
 )
 
 # -------------------------------
@@ -148,8 +156,11 @@ target_link_libraries(render_module PUBLIC
   scene_module
   primitive_module
   image_module
-  lightsource_module
+  light_module
   bsdf_module
+
+  material_module
+  sampling_module
 )
 
 # -------------------------------
@@ -160,7 +171,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   core_module
   camera_module
   primitive_module
-  lightsource_module
+  light_module
   scene_module
   render_module
   image_module

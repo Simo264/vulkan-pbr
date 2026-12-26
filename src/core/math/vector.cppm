@@ -8,9 +8,7 @@ struct Vector2
 {
   T x{}, y{};
 
-  Vector2() = default;
-  Vector2(T c) : x{c}, y{c} {}
-  Vector2(T x, T y) : x{x}, y{y} {}
+  constexpr Vector2(T x = 0, T y = 0) : x{x}, y{y} {}
   constexpr Vector2& operator+=(const Vector2& o) { x += o.x; y += o.y; return *this; }
   constexpr Vector2& operator-=(const Vector2& o) { x -= o.x; y -= o.y; return *this; }
   constexpr Vector2& operator*=(T s)              { x *= s;   y *= s;   return *this; }
@@ -25,9 +23,7 @@ struct Vector3
 {
   T x{}, y{}, z{};
 
-  Vector3() = default;
-  Vector3(T c) : x{c}, y{c}, z{c} {}
-  Vector3(T x, T y, T z) : x{x}, y{y}, z{z} {}
+  constexpr Vector3(T x = 0, T y = 0, T z = 0) : x{x}, y{y}, z{z} {}
   constexpr Vector3& operator+=(const Vector3& o) { x += o.x; y += o.y; z += o.z; return *this; }
   constexpr Vector3& operator-=(const Vector3& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
   constexpr Vector3& operator*=(T s)              { x *= s;   y *= s;   z *= s;   return *this; }
@@ -41,9 +37,7 @@ struct Vector4
 {
   T x{}, y{}, z{}, w{};
 
-  Vector4() = default;
-  Vector4(T c) : x{c}, y{c}, z{c}, w{c} {}
-  Vector4(T x, T y, T z, T w) : x{x}, y{y}, z{z}, w{w} {}
+  constexpr Vector4(T x = 0, T y = 0, T z = 0, T w = 0) : x{x}, y{y}, z{z}, w{w} {}
   constexpr Vector4& operator+=(const Vector4& o) { x += o.x; y += o.y; z += o.z; w += o.w; return *this; }
   constexpr Vector4& operator-=(const Vector4& o) { x -= o.x; y -= o.y; z -= o.z; w -= o.w; return *this; }
   constexpr Vector4& operator*=(T s)              { x *= s;   y *= s;   z *= s;   w *= s;   return *this; }
@@ -184,7 +178,7 @@ export {
   constexpr Vector3<T> permute(const Vector3<T>& v, usize x, usize y, usize z) { const T c[3] = {v.x, v.y, v.z}; return Vector3<T>{c[x], c[y], c[z]}; }
 
 
-  constexpr Vector3f reflect(Vector3f wo, Vector3f n)
+  Vector3f reflect(Vector3f wo, Vector3f n)
   {
     // The standard formula for calculating the reflection vector r
     // of an incident vector wi off a surface with normal vector n is:
@@ -199,7 +193,7 @@ export {
   //   wo      : outgoing direction
   //   wm      : surface normal
   //   eta_rel : eta_transmitted / eta_incident.
-  constexpr std::optional<Vector3f> refract(Vector3f wo, Vector3f n, f32 eta_rel)
+  std::optional<Vector3f> refract(Vector3f wo, Vector3f n, f32 eta_rel)
   {
     f32 cos_i  = dot(wo, n);
     f32 sin2_i = std::max(0.f, 1.f - cos_i * cos_i);

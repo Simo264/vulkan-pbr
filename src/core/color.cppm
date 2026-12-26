@@ -7,9 +7,8 @@ export{
 
   struct Color3f
   {
-    constexpr Color3f() = default;
+    constexpr Color3f(f32 v = 0.f) : r{v}, g{v}, b{v} {}
     constexpr Color3f(f32 r, f32 g, f32 b) : r{r}, g{g}, b{b} {}
-    explicit constexpr Color3f(f32 v) : r{v}, g{v}, b{v} {}
 
     constexpr bool operator==(Color3f o) { return this->r == o.r && this->g == o.g && this->b == o.b; }
     constexpr Color3f& operator+=(Color3f o) { r += o.r; g += o.g; b += o.b; return *this; }
@@ -27,7 +26,7 @@ export{
   constexpr Color3f operator-(Color3f a, Color3f b) { return a -= b; }
   constexpr Color3f operator*(Color3f a, Color3f b) { return a *= b; }
   constexpr Color3f operator/(Color3f a, Color3f b) { return a /= b; }
-  constexpr Color3f operator-(Color3f& c) { return {-c.r, -c.g, -c.b}; }
+  constexpr Color3f operator-(Color3f& c)       { return {-c.r, -c.g, -c.b}; }
   constexpr Color3f operator*(Color3f c, f32 s) { return c *= s; }
   constexpr Color3f operator*(f32 s, Color3f c) { return c *= s; }
   constexpr Color3f operator/(Color3f c, f32 s) { return c /= s; }
@@ -40,4 +39,6 @@ export{
     };
   }
   constexpr Color3f lerp(Color3f a, Color3f b, f32 t) { return a + t * (b - a); }
+
+  
 };

@@ -4,7 +4,7 @@ import core;
 import image;
 import camera;
 import scene;
-import light_source;
+import light;
 import primitive;
 import material;
 import render;
@@ -12,19 +12,21 @@ import std;
 
 i32 main()
 {
+#if 0
   ImageLDR radiance_map = stb::load_image_rgb8("hdr/env-midday-sunflowers.png");
   std::ranges::for_each(radiance_map.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
   ImageLDR texture_uvchecker = stb::load_image_rgb8("textures/uv-checker.png");
   std::ranges::for_each(texture_uvchecker.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
   ImageLDR texture_uvchecker2 = stb::load_image_rgb8("textures/CustomUVChecker_byValle.png");
   std::ranges::for_each(texture_uvchecker2.pixels, [](f32& value) { value = srgb_to_linear(value); /* from sRGB to linear space */ });
+#endif
 
   Scene scene;
 
   // ==============================
   // Set up lighting
   // ==============================
-
+#if 0
   Disk disk_emitter{
     Point3f{0.f, 4.0f, 0.f}, // center
     Vector3f{0.f, -1.f, 0.f}, // n
@@ -59,23 +61,34 @@ i32 main()
   //scene.set_light_source(DiffuseAreaLight{disk_emitter});
   //scene.set_light_source(DiffuseAreaLight{sphere_emitter});
   //scene.set_light_source(DiffuseAreaLight{quad_emitter});
-  scene.set_environment(std::move(uniform_env_map));
+  //scene.set_environment(std::move(uniform_env_map));
   //scene.set_environment(std::move(image_env_map));
+#endif
+
 
   // ==============================
   // Set up objects
   // ==============================
 
   scene.add_object(Quad{
-    Point3f{0.f, -1.f, 0.f}, // position
-    Vector3f{0.f, 1.f, 0.f}, // n
-    30.f, 30.f,
+    Point3f{0.f, -1.f, 0.f}, // center
     Surface{
-      .mat = Diffuse{Color3f{0.8f, 0.9f, 1.f}, /*Texture2D{&texture_uvchecker, TextureWrapMode::Repeat, TextureWrapMode::Repeat}*/}
+      .mat = Diffuse{srgb_to_linear(Color3f{0.8f, 0.9f, 1.f,}), /*Texture2D{&texture_uvchecker, TextureWrapMode::Repeat, TextureWrapMode::Repeat}*/}
     },
-    scale(1.f)
+    Transform{},
+    Vector3f{0.f, 1.f, 0.f}, // normal
+    30.f, 30.f, // w ,h
+  });
+  scene.add_object(Sphere{
+    Point3f{0.f, 0.f, 0.f}, // center
+    Surface{
+      .mat = Diffuse{srgb_to_linear(Color3f{0.77f, 0.15f, 0.15f})}
+    },
+    Transform{},
+    1.f,  // radius
   });
 
+#if 0
   // glass spheres
   scene.add_object(Sphere{
     Point3f{-3.f, 0.f, 0.f}, // center
@@ -140,6 +153,7 @@ i32 main()
       .mat = Diffuse{Color3f{0.18f, 0.49f, 0.19f}}
     },
   });
+#endif
 
   // ==============================
   // Prepare for rendering
@@ -148,7 +162,7 @@ i32 main()
   RenderSettings settings{
     .image_width       = 900,
     .image_height      = 720,
-    .samples_per_pixel = 16,
+    .samples_per_pixel = 32,
     .max_depth         = 6,
     .tile_size         = 32,
     .num_threads       = 10,

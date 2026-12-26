@@ -24,7 +24,6 @@ export ImageLDR render(Camera& cam, const Scene& scene, const RenderSettings& se
 {
   start_rendering(cam, scene, settings);
   ImageLDR output = film_to_image(cam, settings);
-  std::ranges::for_each(output.pixels, [](f32& value) { value = std::clamp(linear_to_srgb(value), 0.f, 1.f); });
   return output;
 }
 
@@ -126,6 +125,11 @@ ImageLDR film_to_image(const Camera& cam, const RenderSettings& settings)
     for (i32 i = 0; i < settings.image_width; ++i)
     {
       Color3f c = cam.film.value_at(i, j);
+      // Tone Mapping: HDR -> LDR
+      c = PBR_neutral_tone_mapper(c);
+      // Gamma Correction: Linear -> sRGB
+      c = linear_to_srgb(c);
+
       i32 idx = (j * settings.image_width + i) * channels;
       image.pixels[idx + 0] = c.r; // in linear space
       image.pixels[idx + 1] = c.g; // in linear space

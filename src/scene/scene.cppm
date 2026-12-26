@@ -2,7 +2,7 @@ export module scene;
 
 import core;
 import primitive;
-import light_source;
+import light;
 import std;
 
 export class Scene
@@ -20,7 +20,7 @@ public:
     // register both the light source and its geometry in the scene
     m_light_source = light;
 
-    std::visit([&](const auto& l) {
+    std::visit([&](const auto &l) {
       using T = std::decay_t<decltype(l)>;
       if constexpr (std::is_same_v<T, DiffuseAreaLight>)
       {
@@ -40,7 +40,7 @@ public:
   {
     for (const auto& obj : m_objects)
     {
-      bool hit = std::visit([&](const auto& shape) { return intersect_primitive(shape, ray, t_min, ray.t_max).has_value();}, obj);
+      bool hit = std::visit([&](const auto& shape) { return shape.intersect(ray, t_min, ray.t_max).has_value(); }, obj);
       if (hit)
         return true;
     }
@@ -48,15 +48,14 @@ public:
   }
 
   // builds the shadow ray from a surface point toward a light and test visibility.
-  bool is_occluded(Point3f p, Vector3f n, Vector3f wi_world, f32 distance) const
-  {
-    f32 side = std::copysign(1.f, dot(wi_world, n));
-    Point3f origin = p + n * (side * 1e-3f);
-    f32 t_max = distance * (1.f - 1e-3f);
-
-    Ray shadow_ray{origin, wi_world, t_max};
-    return any_hit(shadow_ray);
-  }
+  // bool is_occluded(Point3f p, Vector3f n, Vector3f wi_world, f32 distance) const
+  // {
+  //   f32 side = std::copysign(1.f, dot(wi_world, n));
+  //   Point3f origin = p + n * (side * 1e-3f);
+  //   f32 t_max = distance * (1.f - 1e-3f);
+  //   Ray shadow_ray{origin, wi_world, t_max};
+  //   return any_hit(shadow_ray);
+  // }
 
   // returns the closest intersection in [t_min, t_max], or std::nullopt if no intersection.
   std::optional<HitRecord> intersect(Ray ray, f32 t_min = 1e-3f, f32 t_max = MAX_FLOAT_32) const
@@ -67,7 +66,7 @@ public:
     for (const auto& obj : m_objects)
     {
       std::visit([&](const auto& obj) {
-        if (auto hit = intersect_primitive(obj, ray, t_min, closest))
+        if (auto hit = obj.intersect(ray, t_min, closest))
         {
           closest = hit->t;
           best = hit;

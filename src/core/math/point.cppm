@@ -8,6 +8,7 @@ struct Point2
 {
   T x{}, y{};
 
+  constexpr Point2(T x = 0, T y = 0) : x{x}, y{y} {}
   constexpr Point2& operator+=(const Vector2<T>& v) { x += v.x; y += v.y; return *this; }
   constexpr Point2& operator-=(const Vector2<T>& v) { x -= v.x; y -= v.y; return *this; }
   constexpr Point2& operator*=(T s) { x *= s; y *= s; return *this; }
@@ -19,6 +20,7 @@ struct Point3
 {
   T x{}, y{}, z{};
 
+  constexpr Point3(T x = 0, T y = 0, T z = 0) : x{x}, y{y}, z{z} {}
   constexpr Point3& operator+=(const Vector3<T>& v) { x += v.x; y += v.y; z += v.z; return *this; }
   constexpr Point3& operator-=(const Vector3<T>& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
   constexpr Point3& operator*=(T s) { x *= s; y *= s; z *= s; return *this; }

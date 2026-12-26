@@ -8,7 +8,7 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 
 ### Geometry
 
-- Sphere, Disk
+- Sphere, Disk, Quad, Plane
 
 ### Materials
 
@@ -28,14 +28,6 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
   The map must be **square and use the equal-area octahedral layout**, as in pbrt.
   Equirectangular images need to be converted first.
 
-### Multiple importance sampling
-
-- Each emitter (area light, environment) forms its own MIS pair with BSDF sampling.
-- Light-sampled directions are weighted with the BSDF PDF at that direction.
-- BSDF rays that hit the area light or escape to the environment are weighted with the corresponding light PDF.
-- Delta lights and specular bounces use weight 1.
-- Balance and power heuristics.
-
 ### Multiple Importance Sampling (MIS)
 
 - Light sampling and BSDF sampling are combined using the balance heuristic.
@@ -45,7 +37,7 @@ It is currently a CPU path tracer; a Vulkan/GPU backend is planned.
 
 ### Textures
 
-- Spherical texture mapping
+- Texture mapping
 
 ## Requirements
 
